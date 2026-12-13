@@ -11,6 +11,7 @@ import { Toaster } from "@/src/components/ui/sonner";
 import "../globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mtlmotoparking.ca"),
   title: "mtlmotoparking",
   description: "Find and navigate to motorcycle parking spots in Montreal.",
 };
