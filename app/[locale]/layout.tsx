@@ -6,7 +6,6 @@ import { Header } from "@/src/components/layout/Header";
 import { PostHogIdentify } from "@/src/components/PostHogIdentify";
 import { ThemeProvider } from "@/src/components/ThemeProvider";
 import { QueryProvider } from "@/src/lib/api/QueryProvider";
-import StyledComponentsRegistry from "@/src/lib/registry";
 import { Toaster } from "@/src/components/ui/sonner";
 
 import "../globals.css";
@@ -24,23 +23,21 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <body className="h-full flex flex-col font-sans antialiased">
-        <StyledComponentsRegistry>
-          <NextIntlClientProvider>
-            <QueryProvider>
-              <ThemeProvider
-                attribute="class"
-                defaultTheme="system"
-                enableSystem
-              >
-                <PostHogIdentify />
-                <Toaster richColors />
-                <Header />
-                <main className="flex flex-1">{children}</main>
-                <Footer />
-              </ThemeProvider>
-            </QueryProvider>
-          </NextIntlClientProvider>
-        </StyledComponentsRegistry>
+        <NextIntlClientProvider>
+          <QueryProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+            >
+              <PostHogIdentify />
+              <Toaster richColors />
+              <Header />
+              <main className="flex flex-1">{children}</main>
+              <Footer />
+            </ThemeProvider>
+          </QueryProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
