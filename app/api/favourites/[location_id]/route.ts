@@ -4,7 +4,7 @@ import { auth } from "@/src/lib/auth";
 import { deleteFavourite } from "@/src/lib/api/favourites";
 
 type RouteContext = {
-  params: Promise<{ parking_id: string }>;
+  params: Promise<{ location_id: string }>;
 };
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
@@ -17,17 +17,17 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const { parking_id } = await context.params;
-    const parkingId = Number(parking_id);
+    const { location_id } = await context.params;
+    const locationId = Number(location_id);
 
-    if (Number.isNaN(parkingId)) {
+    if (Number.isNaN(locationId)) {
       return NextResponse.json(
-        { error: "Invalid parking_id" },
+        { error: "Invalid location_id" },
         { status: 400 },
       );
     }
 
-    await deleteFavourite(session.user.id, parkingId);
+    await deleteFavourite(session.user.id, locationId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

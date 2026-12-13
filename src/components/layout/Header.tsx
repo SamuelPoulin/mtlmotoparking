@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { HeaderMenu } from "@/src/components/layout/HeaderMenu";
-import { KofiLink } from "@/src/components/layout/KofiLink";
 import { ErrorToast } from "@/src/components/ErrorToast";
 
 export function Header() {
@@ -18,9 +17,6 @@ export function Header() {
               mtlmotoparking
             </span>
           </Link>
-        </div>
-        <div className="flex">
-          <KofiLink />
         </div>
       </div>
     </header>

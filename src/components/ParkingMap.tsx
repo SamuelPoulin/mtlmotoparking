@@ -13,7 +13,7 @@ import {
 
 import { ParkingSpotDrawer } from "@/src/components/ParkingSpotDrawer/ParkingSpotDrawer";
 import { SearchAddressButton } from "@/src/components/SearchAddressButton";
-import { Parking } from "@/src/lib/db/schema";
+import type { ParkingSpot } from "@/src/lib/api/parkings";
 import { useStore } from "@/src/lib/zustand/store";
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -24,14 +24,8 @@ export type MarkerCoordinates = {
   longitude: number;
 };
 
-export type ParkingWithLocation = Parking & {
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-};
-
 type Props = {
-  parkings: ParkingWithLocation[];
+  parkings: ParkingSpot[];
 };
 
 export function ParkingMap({ parkings }: Props) {
@@ -41,7 +35,7 @@ export function ParkingMap({ parkings }: Props) {
   const searchParams = useSearchParams();
   const { setLaunchParkingSpotId } = useStore();
 
-  const searchParkingId = Number(searchParams.get("parkingId"));
+  const searchParkingId = Number(searchParams.get("spotId"));
 
   const searchParking = useMemo(() => {
     if (!searchParkingId) return null;
@@ -61,7 +55,7 @@ export function ParkingMap({ parkings }: Props) {
       (parking) => parking.id === flyToParkingSpotId,
     );
 
-    if (!favouriteParking?.latitude || !favouriteParking.longitude) {
+    if (!favouriteParking) {
       return;
     }
 
@@ -81,12 +75,7 @@ export function ParkingMap({ parkings }: Props) {
     setFlyToParkingSpotId,
   ]);
   useEffect(() => {
-    if (
-      !mapLoaded ||
-      !searchParking ||
-      !searchParking.latitude ||
-      !searchParking.longitude
-    ) {
+    if (!mapLoaded || !searchParking) {
       return;
     }
 

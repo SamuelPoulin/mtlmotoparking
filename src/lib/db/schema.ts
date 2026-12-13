@@ -147,9 +147,9 @@ export const parking_spot_contributions = pgTable(
   "parking_spot_contributions",
   {
     id: serial().primaryKey(),
-    parking_id: integer()
+    location_id: integer()
       .notNull()
-      .references(() => parkings.id, { onDelete: "cascade" }),
+      .references(() => locations.id, { onDelete: "cascade" }),
     user_id: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -160,7 +160,7 @@ export const parking_spot_contributions = pgTable(
     ...timestamps,
   },
   (table) => [
-    index("contributions_parking_id_idx").on(table.parking_id),
+    index("contributions_location_id_idx").on(table.location_id),
     index("contributions_user_id_idx").on(table.user_id),
   ],
 );
@@ -172,15 +172,15 @@ export const parking_favourites = pgTable(
     user_id: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    parking_id: integer()
+    location_id: integer()
       .notNull()
-      .references(() => parkings.id, { onDelete: "cascade" }),
+      .references(() => locations.id, { onDelete: "cascade" }),
     ...timestamps,
   },
   (table) => [
-    unique("favourites_user_parking_unique").on(
+    unique("favourites_user_location_unique").on(
       table.user_id,
-      table.parking_id,
+      table.location_id,
     ),
     index("favourites_user_id_idx").on(table.user_id),
   ],
@@ -210,9 +210,9 @@ export const accountRelations = relations(account, ({ one }) => ({
 export const parking_spot_contributionsRelations = relations(
   parking_spot_contributions,
   ({ one }) => ({
-    parking: one(parkings, {
-      fields: [parking_spot_contributions.parking_id],
-      references: [parkings.id],
+    location: one(locations, {
+      fields: [parking_spot_contributions.location_id],
+      references: [locations.id],
     }),
     user: one(user, {
       fields: [parking_spot_contributions.user_id],
@@ -224,9 +224,9 @@ export const parking_spot_contributionsRelations = relations(
 export const parking_favouritesRelations = relations(
   parking_favourites,
   ({ one }) => ({
-    parking: one(parkings, {
-      fields: [parking_favourites.parking_id],
-      references: [parkings.id],
+    location: one(locations, {
+      fields: [parking_favourites.location_id],
+      references: [locations.id],
     }),
     user: one(user, {
       fields: [parking_favourites.user_id],

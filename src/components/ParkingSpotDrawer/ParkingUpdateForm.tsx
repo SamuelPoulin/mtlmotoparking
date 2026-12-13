@@ -48,7 +48,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
       queryKey: ["can-contribute", parkingId],
       queryFn: async () => {
         const res = await fetch(
-          `/api/contributions/check?parking_id=${parkingId}`,
+          `/api/contributions/check?location_id=${parkingId}`,
         );
         if (!res.ok) return { canContribute: false, reason: "error" };
         return res.json();
@@ -107,7 +107,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          parking_id: parkingId,
+          location_id: parkingId,
           cloudinary_public_id: data.cloudinary_public_id,
           cloudinary_url: data.cloudinary_url,
           fullness: data.fullness,

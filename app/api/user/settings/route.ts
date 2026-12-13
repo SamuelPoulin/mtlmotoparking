@@ -6,7 +6,6 @@ import { db } from "@/src/lib/db/drizzle";
 import {
   locations,
   parking_spot_contributions,
-  parkings,
   user,
 } from "@/src/lib/db/schema";
 
@@ -25,9 +24,9 @@ export type ParkingSpotContributionWithLocation = {
     name: string;
     image: string | null;
   } | null;
-  parking_id: number;
-  parking: {
-    id: number | null;
+  location_id: number;
+  location: {
+    id: number;
     address: string | null;
     latitude: number | null;
     longitude: number | null;
@@ -80,9 +79,9 @@ export async function GET(request: NextRequest) {
           name: user.name,
           image: user.image,
         },
-        parking_id: parking_spot_contributions.parking_id,
-        parking: {
-          id: parkings.id,
+        location_id: parking_spot_contributions.location_id,
+        location: {
+          id: locations.id,
           address: locations.address,
           latitude: locations.latitude,
           longitude: locations.longitude,
@@ -90,10 +89,9 @@ export async function GET(request: NextRequest) {
       })
       .from(parking_spot_contributions)
       .leftJoin(
-        parkings,
-        eq(parking_spot_contributions.parking_id, parkings.id),
+        locations,
+        eq(parking_spot_contributions.location_id, locations.id),
       )
-      .leftJoin(locations, eq(parkings.location_id, locations.id))
       .leftJoin(user, eq(parking_spot_contributions.user_id, user.id))
       .where(eq(parking_spot_contributions.user_id, session.user.id))
       .orderBy(desc(parking_spot_contributions.createdAt))
