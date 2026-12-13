@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useSession } from "@/src/lib/auth-client";
 
 export type Favourite = {
-  parking_id: number;
+  location_id: number;
   address: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -47,7 +47,7 @@ export function useFavourites() {
   );
 
   const favouriteIds = useMemo(
-    () => new Set(favourites.map((favourite) => favourite.parking_id)),
+    () => new Set(favourites.map((favourite) => favourite.location_id)),
     [favourites],
   );
 
@@ -72,7 +72,7 @@ export function useFavourites() {
       const res = await fetch("/api/favourites", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parking_id: input.parkingId }),
+        body: JSON.stringify({ location_id: input.parkingId }),
       });
 
       if (!res.ok) {
@@ -96,11 +96,11 @@ export function useFavourites() {
 
       const updatedFavourites = isFavourite
         ? previousFavourites.filter(
-            (favourite) => favourite.parking_id !== input.parkingId,
+            (favourite) => favourite.location_id !== input.parkingId,
           )
         : [
             {
-              parking_id: input.parkingId,
+              location_id: input.parkingId,
               address: input.address ?? null,
               latitude: null,
               longitude: null,

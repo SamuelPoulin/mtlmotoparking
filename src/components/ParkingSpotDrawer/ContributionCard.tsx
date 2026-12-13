@@ -105,10 +105,10 @@ export function ContributionCard({
 
       posthog.capture("contribution_deleted", {
         contribution_id: contribution.id,
-        parking_id: contribution.parking_id,
+        parking_id: contribution.location_id,
       });
 
-      onDelete?.(contribution.id, contribution.parking_id);
+      onDelete?.(contribution.id, contribution.location_id);
     } catch (error) {
       console.error("Error deleting contribution:", error);
     } finally {
@@ -131,7 +131,7 @@ export function ContributionCard({
         throw new Error("Failed to ban user");
       }
 
-      onDelete?.(contribution.id, contribution.parking_id);
+      onDelete?.(contribution.id, contribution.location_id);
     } catch (error) {
       console.error("Error banning user:", error);
     } finally {

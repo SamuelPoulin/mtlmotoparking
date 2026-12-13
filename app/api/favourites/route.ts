@@ -4,7 +4,7 @@ import { auth } from "@/src/lib/auth";
 import {
   createFavourite,
   getUserFavouriteCount,
-  getUserFavouriteForParking,
+  getUserFavouriteForLocation,
   getUserFavourites,
 } from "@/src/lib/api/favourites";
 
@@ -43,26 +43,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { parking_id } = body;
+    const { location_id } = body;
 
-    if (!parking_id) {
+    if (!location_id) {
       return NextResponse.json(
-        { error: "Missing parking_id" },
+        { error: "Missing location_id" },
         { status: 400 },
       );
     }
 
-    const parkingId = Number(parking_id);
-    if (Number.isNaN(parkingId)) {
+    const locationId = Number(location_id);
+    if (Number.isNaN(locationId)) {
       return NextResponse.json(
-        { error: "Invalid parking_id" },
+        { error: "Invalid location_id" },
         { status: 400 },
       );
     }
 
-    const existingFavourite = await getUserFavouriteForParking(
+    const existingFavourite = await getUserFavouriteForLocation(
       session.user.id,
-      parkingId,
+      locationId,
     );
 
     if (!existingFavourite) {
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
       await createFavourite({
         user_id: session.user.id,
-        parking_id: parkingId,
+        location_id: locationId,
       });
     }
 

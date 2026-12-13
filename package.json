@@ -27,6 +27,7 @@
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "croner": "11.1.0",
     "drizzle-orm": "^0.45.4",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^1.86.0",

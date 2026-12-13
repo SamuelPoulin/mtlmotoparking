@@ -6,7 +6,7 @@ import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 import { Marker } from "react-map-gl/maplibre";
 
-import { ParkingWithLocation } from "@/src/components/ParkingMap";
+import type { ParkingSpot } from "@/src/lib/api/parkings";
 import { ParkingSpotMainView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotMainView";
 import { useStore } from "@/src/lib/zustand/store";
 import { ParkingSpotContributeView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotContributeView";
@@ -16,7 +16,7 @@ import { Drawer, DrawerContent } from "@/src/components/ui/drawer";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type Props = {
-  parking: ParkingWithLocation;
+  parking: ParkingSpot;
 };
 
 export function ParkingSpotDrawer({ parking }: Props) {
@@ -64,8 +64,8 @@ export function ParkingSpotDrawer({ parking }: Props) {
     >
       <Marker
         key={parking.id}
-        latitude={Number(parking.latitude)}
-        longitude={Number(parking.longitude)}
+        latitude={parking.latitude}
+        longitude={parking.longitude}
         anchor="bottom"
       >
         <button

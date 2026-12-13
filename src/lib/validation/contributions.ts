@@ -8,7 +8,7 @@ import {
 export const DESCRIPTION_MAX_LENGTH = 280;
 
 export const createContributionSchema = z.object({
-  parking_id: z.coerce.number().int().positive(),
+  location_id: z.coerce.number().int().positive(),
   cloudinary_public_id: z
     .string()
     .min(1)

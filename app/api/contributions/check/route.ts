@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
-import { getUserContributionCountForParkingRecently } from "@/src/lib/api/contributions";
+import { getUserContributionCountForLocationRecently } from "@/src/lib/api/contributions";
 
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({
@@ -13,19 +13,19 @@ export async function GET(request: NextRequest) {
   }
 
   const searchParams = request.nextUrl.searchParams;
-  const parkingId = searchParams.get("parking_id");
+  const locationId = searchParams.get("location_id");
   const isAdmin = session?.user?.role === "admin";
 
-  if (!parkingId) {
+  if (!locationId) {
     return NextResponse.json(
-      { error: "Missing parking_id parameter" },
+      { error: "Missing location_id parameter" },
       { status: 400 },
     );
   }
 
-  const count = await getUserContributionCountForParkingRecently(
+  const count = await getUserContributionCountForLocationRecently(
     session.user.id,
-    Number(parkingId),
+    Number(locationId),
   );
 
   let reason = null;

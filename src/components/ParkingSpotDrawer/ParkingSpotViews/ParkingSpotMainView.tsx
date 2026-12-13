@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { FaApple, FaGoogle, FaWaze } from "react-icons/fa";
 
 import { CopyButton } from "@/src/components/CopyButton";
-import { ParkingWithLocation } from "@/src/components/ParkingMap";
+import type { ParkingSpot } from "@/src/lib/api/parkings";
 import {
   ContributionCard,
   ContributionSkeleton,
@@ -40,7 +40,7 @@ import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type Props = {
-  parking: ParkingWithLocation;
+  parking: ParkingSpot;
 };
 
 export function ParkingSpotMainView({ parking }: Props) {
@@ -57,7 +57,7 @@ export function ParkingSpotMainView({ parking }: Props) {
   }>({
     queryKey: ["contributions", parking.id],
     queryFn: async () => {
-      const res = await fetch(`/api/contributions?parking_id=${parking.id}`);
+      const res = await fetch(`/api/contributions?location_id=${parking.id}`);
       if (!res.ok) throw new Error("Failed to fetch contributions");
       return res.json();
     },
@@ -92,7 +92,7 @@ export function ParkingSpotMainView({ parking }: Props) {
 
   const parkingUrl = useMemo(() => {
     const url = new URL(window.location.href);
-    url.searchParams.set("parkingId", String(parking.id));
+    url.searchParams.set("spotId", String(parking.id));
     return url.toString();
   }, [parking]);
 

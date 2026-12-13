@@ -4,8 +4,8 @@ import { auth } from "@/src/lib/auth";
 import {
   createContribution,
   getContributionWithUser,
-  getContributionsForParking,
-  getUserContributionCountForParkingRecently,
+  getContributionsForLocation,
+  getUserContributionCountForLocationRecently,
 } from "@/src/lib/api/contributions";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
 import {
@@ -13,20 +13,18 @@ import {
   DESCRIPTION_MAX_LENGTH,
 } from "@/src/lib/validation/contributions";
 
-
-
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const parkingId = searchParams.get("parking_id");
+  const locationId = searchParams.get("location_id");
 
-  if (!parkingId) {
+  if (!locationId) {
     return NextResponse.json(
-      { error: "Missing parking_id parameter" },
+      { error: "Missing location_id parameter" },
       { status: 400 },
     );
   }
 
-  const contributions = await getContributionsForParking(Number(parkingId));
+  const contributions = await getContributionsForLocation(Number(locationId));
 
   return NextResponse.json({ contributions });
 }
@@ -69,7 +67,7 @@ export async function POST(request: NextRequest) {
     }
 
     const {
-      parking_id,
+      location_id,
       cloudinary_public_id,
       cloudinary_url,
       fullness,
@@ -89,9 +87,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingCount = await getUserContributionCountForParkingRecently(
+    const existingCount = await getUserContributionCountForLocationRecently(
       session.user.id,
-      parking_id,
+      location_id,
     );
 
     if (!isAdmin && existingCount >= 1) {
@@ -105,7 +103,7 @@ export async function POST(request: NextRequest) {
     }
 
     const contribution = await createContribution({
-      parking_id,
+      location_id,
       user_id: session.user.id,
       cloudinary_public_id,
       cloudinary_url,

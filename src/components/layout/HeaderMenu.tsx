@@ -353,7 +353,7 @@ export function HeaderMenu() {
               {!isLoadingFavourites &&
                 favourites.map((favourite) => (
                   <motion.div
-                    key={favourite.parking_id}
+                    key={favourite.location_id}
                     className="w-full"
                     whileTap={{ scale: 0.98 }}
                   >
@@ -370,14 +370,14 @@ export function HeaderMenu() {
                           favourite.longitude,
                         );
                         if (!didOpenNavigation) {
-                          flyToParkingSpot(favourite.parking_id);
+                          flyToParkingSpot(favourite.location_id);
                         }
                       }}
                       onContextMenu={(e) => e.preventDefault()}
                       onPointerDown={
                         navigationApp
                           ? (event) =>
-                              handleLongPressStart(event, favourite.parking_id)
+                              handleLongPressStart(event, favourite.location_id)
                           : undefined
                       }
                       onPointerMove={
@@ -397,7 +397,7 @@ export function HeaderMenu() {
                         className="absolute bottom-0 left-0 h-0.5 w-full bg-primary/60"
                         initial={{ x: "-100%" }}
                         animate={
-                          effectivePressingFavouriteId === favourite.parking_id
+                          effectivePressingFavouriteId === favourite.location_id
                             ? { x: ["-100%", "0%"] }
                             : { x: "-100%" }
                         }
