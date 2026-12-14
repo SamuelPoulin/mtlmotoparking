@@ -101,6 +101,17 @@
         "hoursAgo": "Il y a {count}h",
         "daysAgo": "Il y a {count}j"
       }
+    },
+    "sign": {
+      "reserved": "Réservé aux motos",
+      "notReserved": "Non réservé",
+      "range": "Du {startDay, plural, =1 {1er} other {#}} {startMonth} au {endDay, plural, =1 {1er} other {#}} {endMonth}",
+      "new": "Nouveau",
+      "installed": "Panneau installé"
+    },
+    "winter": {
+      "button": "Infos hiver",
+      "tip": "Les places estompées reviennent le {day, plural, =1 {1er} other {#}} {month}"
     }
   },
   "SignInPage": {

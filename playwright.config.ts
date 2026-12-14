@@ -44,6 +44,10 @@ export default defineConfig({
       name: "guest",
       testDir: "tests/guest",
     },
+    {
+      name: "unit",
+      testDir: "tests/unit",
+    },
   ],
 
   webServer: {
