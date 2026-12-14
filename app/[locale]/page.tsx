@@ -1,6 +1,6 @@
 import { ArrowRight, ExternalLink, MapPin, Navigation } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/src/i18n/navigation";
 
 import MotorcycleScene from "@/src/components/MotorcycleScene";
 import { Button } from "@/src/components/ui/button";
