@@ -5,10 +5,8 @@ import {
   createContribution,
   getContributionWithUser,
   getContributionsForLocation,
-  getUserFreshRatingWithoutPhoto,
   getUserPhotoCountForLocationRecently,
   getUserSpotIdsRatedInLastHour,
-  updateRating,
 } from "@/src/lib/api/contributions";
 import { contributionLimitReason } from "@/src/lib/fullness";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
@@ -116,34 +114,20 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const previousRating = hasPhoto
-      ? null
-      : await getUserFreshRatingWithoutPhoto(session.user.id, location_id);
+    const contribution = await createContribution({
+      location_id,
+      user_id: session.user.id,
+      cloudinary_public_id: photo?.publicId ?? null,
+      cloudinary_url: photo?.url ?? null,
+      fullness,
+      description: description || null,
+    });
 
-    let contributionId: number;
-    if (previousRating) {
-      await updateRating(previousRating.id, {
-        fullness,
-        description: description || null,
-      });
-      contributionId = previousRating.id;
-    } else {
-      const contribution = await createContribution({
-        location_id,
-        user_id: session.user.id,
-        cloudinary_public_id: photo?.publicId ?? null,
-        cloudinary_url: photo?.url ?? null,
-        fullness,
-        description: description || null,
-      });
-      contributionId = contribution.id;
-    }
-
-    const contributionWithUser = await getContributionWithUser(contributionId);
+    const contributionWithUser = await getContributionWithUser(contribution.id);
 
     return NextResponse.json(
       { contribution: contributionWithUser },
-      { status: previousRating ? 200 : 201 },
+      { status: 201 },
     );
   } catch (error) {
     console.error("Error creating contribution:", error);

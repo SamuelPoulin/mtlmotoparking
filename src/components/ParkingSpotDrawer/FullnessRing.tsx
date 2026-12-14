@@ -29,7 +29,7 @@ export function FullnessRing({
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(fullness, FULLNESS_MAX) / FULLNESS_MAX;
+  const progress = fullness / FULLNESS_MAX;
   const stroke = STROKE[fullnessLevel(fullness)];
 
   return (

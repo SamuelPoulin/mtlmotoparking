@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, Trash2 } from "lucide-react";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -117,119 +116,18 @@ export function ContributionCard({
     }
   };
 
-  const dialogs = (
-    <>
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("deleteModal.title")}</DialogTitle>
-            <DialogDescription>
-              {t("deleteModal.description")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDeleteDialog(false)}
-              disabled={isDeleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isDeleting}
-            >
-              {isDeleting && <Spinner className="size-4" />}
-              {isDeleting ? t("deleting") : t("delete")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showBanDialog} onOpenChange={setShowBanDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("banModal.title")}</DialogTitle>
-            <DialogDescription>{t("banModal.description")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowBanDialog(false)}
-              disabled={isBanning}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleBan}
-              disabled={isBanning}
-            >
-              {isBanning && <Spinner className="size-4" />}
-              {isBanning ? t("banning") : t("ban")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-
-  if (!contribution.cloudinary_url) {
-    return (
-      <div className="flex flex-col gap-1 py-1.5 pl-3 pr-1.5 bg-card border border-border rounded-lg">
-        <div className="flex items-center gap-2 text-sm">
-          <FullnessRing fullness={contribution.fullness} size={18} />
-          <span className="min-w-0 truncate">
-            <span className="font-medium">{fullnessLabel}</span>
-            <span className="text-muted-foreground">
-              {" "}
-              · {firstName} · {formatRelativeTime(contribution.createdAt)}
-            </span>
-          </span>
-          <div className="ml-auto flex h-8">
-            {isAdmin && !isOwner && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("ban")}
-                onClick={() => setShowBanDialog(true)}
-              >
-                <Ban />
-              </Button>
-            )}
-            {(isAdmin || isOwner) && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("delete")}
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                <Trash2 />
-              </Button>
-            )}
-          </div>
-        </div>
-        {contribution.description && (
-          <p className="pl-[26px] pb-1 text-sm wrap-break-word text-muted-foreground">
-            {contribution.description}
-          </p>
-        )}
-        {dialogs}
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-3 p-3 bg-card border border-border rounded-lg">
-      <div className="relative w-full h-48 rounded-md overflow-hidden">
-        <CldImage
-          className="object-cover"
-          src={contribution.cloudinary_url}
-          alt="Parking spot photo"
-          fill
-        />
-      </div>
+      {contribution.cloudinary_url && (
+        <div className="relative w-full h-48 rounded-md overflow-hidden">
+          <CldImage
+            className="object-cover"
+            src={contribution.cloudinary_url}
+            alt="Parking spot photo"
+            fill
+          />
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           {contribution.user?.image ? (
@@ -286,7 +184,59 @@ export function ContributionCard({
         )}
       </div>
 
-      {dialogs}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("deleteModal.title")}</DialogTitle>
+            <DialogDescription>
+              {t("deleteModal.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteDialog(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting && <Spinner className="size-4" />}
+              {isDeleting ? t("deleting") : t("delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showBanDialog} onOpenChange={setShowBanDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("banModal.title")}</DialogTitle>
+            <DialogDescription>{t("banModal.description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowBanDialog(false)}
+              disabled={isBanning}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBan}
+              disabled={isBanning}
+            >
+              {isBanning && <Spinner className="size-4" />}
+              {isBanning ? t("banning") : t("ban")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

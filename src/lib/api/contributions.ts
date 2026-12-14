@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, or, sql } from "drizzle-orm";
 
 import { db } from "@/src/lib/db/drizzle";
 import { FRESHNESS_MS, PHOTO_COOLDOWN_MS } from "@/src/lib/fullness";
@@ -84,37 +84,6 @@ export async function getUserSpotIdsRatedInLastHour(
     );
 
   return rows.map((r) => r.locationId);
-}
-
-export async function getUserFreshRatingWithoutPhoto(
-  userId: string,
-  locationId: number,
-): Promise<ParkingSpotContribution | null> {
-  const [contribution] = await db
-    .select()
-    .from(parking_spot_contributions)
-    .where(
-      and(
-        eq(parking_spot_contributions.user_id, userId),
-        eq(parking_spot_contributions.location_id, locationId),
-        isNull(parking_spot_contributions.cloudinary_public_id),
-        gt(parking_spot_contributions.createdAt, since(FRESHNESS_MS)),
-      ),
-    )
-    .orderBy(desc(parking_spot_contributions.createdAt))
-    .limit(1);
-
-  return contribution ?? null;
-}
-
-export async function updateRating(
-  contributionId: number,
-  data: { fullness: number; description: string | null },
-): Promise<void> {
-  await db
-    .update(parking_spot_contributions)
-    .set({ ...data, createdAt: new Date() })
-    .where(eq(parking_spot_contributions.id, contributionId));
 }
 
 export type LatestFullness = {

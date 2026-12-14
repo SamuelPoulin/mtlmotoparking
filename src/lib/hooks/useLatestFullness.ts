@@ -1,8 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { isFresh } from "@/src/lib/fullness";
-
 export type SpotFullness = {
   location_id: number;
   fullness: number;
@@ -23,12 +21,7 @@ export function useLatestFullness(): Map<number, SpotFullness> {
   });
 
   return useMemo(
-    () =>
-      new Map(
-        (data?.latest ?? [])
-          .filter((spot) => isFresh(spot.createdAt))
-          .map((spot) => [spot.location_id, spot]),
-      ),
+    () => new Map((data?.latest ?? []).map((spot) => [spot.location_id, spot])),
     [data],
   );
 }

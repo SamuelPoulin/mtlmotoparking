@@ -84,7 +84,8 @@ test("shows the latest fullness report on the marker and in the drawer", async (
   await expect(dialog.getByText("Busy").first()).toBeVisible({
     timeout: 15000,
   });
-  await expect(dialog.getByText("· Alex · Just now")).toBeVisible();
+  await expect(dialog.getByText("Busy · Just now")).toBeVisible();
+  await expect(dialog.getByText("Alex", { exact: true })).toBeVisible();
   await expect(
     page.locator(".maplibregl-marker [data-slot=fullness-ring]"),
   ).toHaveCount(1);
