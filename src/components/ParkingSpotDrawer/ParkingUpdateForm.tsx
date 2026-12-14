@@ -8,10 +8,12 @@ import posthog from "posthog-js";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { FullnessSlider } from "@/src/components/ParkingSpotDrawer/FullnessSlider";
+import { FullnessPicker } from "@/src/components/ParkingSpotDrawer/FullnessPicker";
 import { Button } from "@/src/components/ui/button";
 import { Spinner } from "@/src/components/ui/spinner";
 import { Textarea } from "@/src/components/ui/textarea";
+import { LATEST_FULLNESS_QUERY_KEY } from "@/src/lib/hooks/useLatestFullness";
+import { cn } from "@/src/lib/utils";
 import { useStore } from "@/src/lib/zustand/store";
 
 type CloudinarySignature = {
@@ -34,7 +36,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [fullness, setFullness] = useState(0);
+  const [fullness, setFullness] = useState<number | null>(null);
   const [description, setDescription] = useState("");
   const { setShowContributeView } = useStore();
 
@@ -43,6 +45,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
   const { data: canContributeData, isLoading: isCheckingContribution } =
     useQuery<{
       canContribute: boolean;
+      canAddPhoto: boolean;
       reason: string | null;
     }>({
       queryKey: ["can-contribute", parkingId],
@@ -50,12 +53,14 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         const res = await fetch(
           `/api/contributions/check?location_id=${parkingId}`,
         );
-        if (!res.ok) return { canContribute: false, reason: "error" };
+        if (!res.ok)
+          return { canContribute: false, canAddPhoto: false, reason: "error" };
         return res.json();
       },
     });
 
   const canContribute = canContributeData?.canContribute ?? true;
+  const canAddPhoto = canContributeData?.canAddPhoto ?? true;
 
   const { data: cloudinaryParams } = useQuery<CloudinarySignature>({
     queryKey: ["cloudinary-signature"],
@@ -98,8 +103,8 @@ export function ParkingUpdateForm({ parkingId }: Props) {
 
   const submitContribution = useMutation({
     mutationFn: async (data: {
-      cloudinary_public_id: string;
-      cloudinary_url: string;
+      cloudinary_public_id: string | null;
+      cloudinary_url: string | null;
       fullness: number;
       description: string;
     }) => {
@@ -116,16 +121,19 @@ export function ParkingUpdateForm({ parkingId }: Props) {
       });
 
       if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || "Failed to submit");
+        const { error } = await res.json();
+        if (error === "photo_limit") throw new Error(t("photoLimitReached"));
+        if (error === "spot_limit") throw new Error(t("spotLimitReached"));
+        throw new Error(t("submitError"));
       }
 
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, data) => {
       queryClient.invalidateQueries({
         queryKey: ["contributions", parkingId],
       });
+      queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
       queryClient.invalidateQueries({
         queryKey: ["can-contribute", parkingId],
       });
@@ -134,6 +142,8 @@ export function ParkingUpdateForm({ parkingId }: Props) {
       });
       posthog.capture("contribution_submitted", {
         parking_id: parkingId,
+        fullness: data.fullness,
+        has_photo: data.cloudinary_public_id !== null,
       });
       toast.success(t("contributeSuccess"));
       setShowContributeView(false);
@@ -157,13 +167,15 @@ export function ParkingUpdateForm({ parkingId }: Props) {
   };
 
   const handleSubmit = async () => {
-    if (!selectedFile || !canContribute) return;
+    if (fullness === null || !canContribute) return;
 
-    const uploadResult = await uploadToCloudinary.mutateAsync(selectedFile);
+    const uploadResult = selectedFile
+      ? await uploadToCloudinary.mutateAsync(selectedFile)
+      : null;
 
     await submitContribution.mutateAsync({
-      cloudinary_public_id: uploadResult.public_id,
-      cloudinary_url: uploadResult.secure_url,
+      cloudinary_public_id: uploadResult?.public_id ?? null,
+      cloudinary_url: uploadResult?.secure_url ?? null,
       fullness,
       description,
     });
@@ -174,14 +186,27 @@ export function ParkingUpdateForm({ parkingId }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {!isCheckingContribution && !canContributeData?.canContribute && (
-        <p className="text-sm text-destructive">{t("dailyLimitReached")}</p>
-      )}
+      {!isCheckingContribution &&
+        canContributeData?.reason === "spot_limit" && (
+          <p className="text-sm text-destructive">{t("spotLimitReached")}</p>
+        )}
 
-      <div className="flex flex-col gap-2 pt-2">
+      <div className="flex flex-col gap-3 pt-2">
+        <span className="text-sm font-medium">{t("howFull")}</span>
+        <FullnessPicker
+          value={fullness}
+          onChangeAction={setFullness}
+          disabled={!canContribute}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
         <div
-          className="relative border-2 border-dashed border-muted-foreground/30 rounded-xl h-36 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors overflow-hidden"
-          onClick={() => fileInputRef.current?.click()}
+          className={cn(
+            "relative border-2 border-dashed border-muted-foreground/30 rounded-xl h-28 bg-muted/30 transition-colors overflow-hidden",
+            canAddPhoto ? "cursor-pointer hover:bg-muted/50" : "opacity-50",
+          )}
+          onClick={() => canAddPhoto && fileInputRef.current?.click()}
         >
           <input
             ref={fileInputRef}
@@ -212,26 +237,16 @@ export function ParkingUpdateForm({ parkingId }: Props) {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground h-full">
-              <Camera className="h-8 w-8" />
+              <Camera className="h-6 w-6" />
               <span className="text-sm">{t("tapToUpload")}</span>
             </div>
           )}
         </div>
-      </div>
-
-      <div className="py-2">
-        <FullnessSlider
-          value={fullness}
-          onChangeAction={setFullness}
-          labels={{
-            howFull: t("howFull"),
-            empty: t("empty"),
-            quiet: t("quiet"),
-            moderate: t("moderate"),
-            busy: t("busy"),
-            full: t("full"),
-          }}
-        />
+        {!isCheckingContribution && !canAddPhoto && canContribute && (
+          <p className="text-xs text-muted-foreground">
+            {t("photoLimitReached")}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">
@@ -263,7 +278,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         className="flex flex-1 mt-3 p-4 text-md font-semibold"
         disabled={
           isSubmitting ||
-          !selectedFile ||
+          fullness === null ||
           !canContribute ||
           isCheckingContribution
         }

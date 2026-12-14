@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
-import { getUserContributionCountForLocationRecently } from "@/src/lib/api/contributions";
+import { getContributionLimits } from "@/src/lib/api/contributions";
 
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({
@@ -9,12 +9,15 @@ export async function GET(request: NextRequest) {
   });
 
   if (!session) {
-    return NextResponse.json({ canContribute: false, reason: "unauthorized" });
+    return NextResponse.json({
+      canContribute: false,
+      canAddPhoto: false,
+      reason: "unauthorized",
+    });
   }
 
   const searchParams = request.nextUrl.searchParams;
   const locationId = searchParams.get("location_id");
-  const isAdmin = session?.user?.role === "admin";
 
   if (!locationId) {
     return NextResponse.json(
@@ -23,19 +26,22 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const count = await getUserContributionCountForLocationRecently(
+  if (session.user.role === "admin") {
+    return NextResponse.json({
+      canContribute: true,
+      canAddPhoto: true,
+      reason: null,
+    });
+  }
+
+  const { canRate, canAddPhoto } = await getContributionLimits(
     session.user.id,
     Number(locationId),
   );
 
-  let reason = null;
-
-  if (!isAdmin && count >= 1) {
-    reason = "limit_reached";
-  }
-
   return NextResponse.json({
-    canContribute: isAdmin ? true : count < 1,
-    reason,
+    canContribute: canRate,
+    canAddPhoto,
+    reason: canRate ? null : "spot_limit",
   });
 }

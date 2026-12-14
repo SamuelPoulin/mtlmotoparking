@@ -17,6 +17,7 @@ import { WinterMap } from "@/src/components/WinterMap";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
 import { isReservedOn } from "@/src/lib/parking-signs";
 import { useStore } from "@/src/lib/zustand/store";
+import { useLatestFullness } from "@/src/lib/hooks/useLatestFullness";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useSearchParams } from "next/navigation";
@@ -36,6 +37,7 @@ export function ParkingMap({ parkings }: Props) {
   const { resolvedTheme } = useTheme();
   const searchParams = useSearchParams();
   const { setLaunchParkingSpotId } = useStore();
+  const latestFullness = useLatestFullness();
 
   const searchParkingId = Number(searchParams.get("spotId"));
 
@@ -124,7 +126,11 @@ export function ParkingMap({ parkings }: Props) {
           (parking) => !isReservedOn(parking.rpa_codes, new Date()),
         ) && <WinterMap />}
         {parkings.map((parking) => (
-          <ParkingSpotDrawer key={parking.id} parking={parking} />
+          <ParkingSpotDrawer
+            key={parking.id}
+            parking={parking}
+            latestFullness={latestFullness.get(parking.id)}
+          />
         ))}
         {addressCoordinates && (
           <Marker

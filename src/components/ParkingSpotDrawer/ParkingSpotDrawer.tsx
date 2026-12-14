@@ -9,6 +9,8 @@ import { Marker } from "react-map-gl/maplibre";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
 import { isReservedOn } from "@/src/lib/parking-signs";
 import { cn } from "@/src/lib/utils";
+import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
+import type { SpotFullness } from "@/src/lib/hooks/useLatestFullness";
 import { ParkingSpotMainView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotMainView";
 import { useStore } from "@/src/lib/zustand/store";
 import { ParkingSpotContributeView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotContributeView";
@@ -19,9 +21,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 type Props = {
   parking: ParkingSpot;
+  latestFullness?: SpotFullness;
 };
 
-export function ParkingSpotDrawer({ parking }: Props) {
+export function ParkingSpotDrawer({ parking, latestFullness }: Props) {
   const [delayedOpen, setDelayedOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
 
@@ -86,6 +89,14 @@ export function ParkingSpotDrawer({ parking }: Props) {
           }}
         >
           <Motorbike className="h-4 w-4 text-foreground" />
+          {latestFullness && (
+            <FullnessRing
+              fullness={latestFullness.fullness}
+              size={42}
+              strokeWidth={3.5}
+              className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2"
+            />
+          )}
         </button>
       </Marker>
       <DrawerContent className="flex flex-col rounded-t-2xl md:rounded-t-none outline-none [&>*:first-child]:my-4">
@@ -94,7 +105,10 @@ export function ParkingSpotDrawer({ parking }: Props) {
             {showContributeView ? (
               <ParkingSpotContributeView parkingId={parking.id} />
             ) : (
-              <ParkingSpotMainView parking={parking} />
+              <ParkingSpotMainView
+                parking={parking}
+                latestFullness={latestFullness}
+              />
             )}
           </AnimatePresence>
         </div>

@@ -1,8 +1,6 @@
 import { test as setup } from "@playwright/test";
 import type { TestHelpers } from "better-auth/plugins";
 
-import { auth } from "@/src/lib/auth";
-
 import {
   ADMIN_EMAIL,
   ADMIN_STORAGE_STATE,
@@ -10,6 +8,7 @@ import {
   USER_STORAGE_STATE,
   ensureAuthDirAndResetStates,
   deleteUserByEmail,
+  testAuth,
 } from "./auth-test-utils";
 
 let testUtils: TestHelpers;
@@ -17,7 +16,7 @@ let testUtils: TestHelpers;
 setup.beforeAll(async () => {
   await ensureAuthDirAndResetStates();
 
-  const ctx = await auth.$context;
+  const ctx = await testAuth.$context;
   testUtils = ctx.test;
 });
 

@@ -57,8 +57,8 @@
     "address": "Adresse",
     "community": {
       "title": "Communauté",
-      "description": "Contribuer des images et descriptions des zones de stationnement pour aider les autres utilisateurs de mtlmotoparking.",
-      "signInDescription": "Connectez-vous pour contribuer en partageant des images et descriptions des zones de stationnement pour aider les autres utilisateurs de mtlmotoparking.",
+      "description": "Partagez l'achalandage de ce stationnement, avec une photo si vous pouvez.",
+      "signInDescription": "Connectez-vous pour partager l'achalandage de ce stationnement.",
       "emptyCommunity": {
         "title": "Aucune contribution de la communauté pour cette place de stationnement.",
         "description": "Contribuez la première!"
@@ -68,7 +68,7 @@
       "banSuccess": "Succès!",
       "deleteSuccess": "Succès!",
       "photo": "Photo",
-      "tapToUpload": "Appuyer pour ajouter une photo",
+      "tapToUpload": "Appuyer pour ajouter une photo (optionnel)",
       "howFull": "Taux d'occupation?",
       "empty": "Vide",
       "quiet": "Peu occupé",
@@ -76,7 +76,7 @@
       "busy": "Achalandé",
       "full": "Complet",
       "descriptionTextbox": {
-        "label": "Description",
+        "label": "Description (optionnel)",
         "placeholder": "Quelque chose à signaler..."
       },
       "banModal": {
@@ -95,13 +95,9 @@
       "deleting": "Patienter...",
       "banning": "Patienter...",
       "submitError": "Échec. Veuillez réessayer.",
-      "dailyLimitReached": "Vous ne pouvez soumettre qu'une contribution par stationnement par jour.",
-      "relativeTime": {
-        "justNow": "À l'instant",
-        "minutesAgo": "Il y a {count}m",
-        "hoursAgo": "Il y a {count}h",
-        "daysAgo": "Il y a {count}j"
-      }
+      "noRecentReports": "Aucune mise à jour depuis 2 heures",
+      "photoLimitReached": "Vous avez déjà ajouté une photo ici aujourd'hui.",
+      "spotLimitReached": "Maximum de 5 stationnements par heure. Réessayez bientôt!"
     },
     "sign": {
       "reserved": "Réservé aux motos",

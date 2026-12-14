@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
 import { deleteCloudinaryImages } from "@/src/lib/api/cloudinary";
+import { getCloudinaryPublicIdsByUser } from "@/src/lib/api/contributions";
 import { db } from "@/src/lib/db/drizzle";
 import { parking_spot_contributions } from "@/src/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -35,12 +36,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const contributions = await db
-      .select({ publicId: parking_spot_contributions.cloudinary_public_id })
-      .from(parking_spot_contributions)
-      .where(eq(parking_spot_contributions.user_id, targetUserId));
-
-    const publicIds = contributions.map((c) => c.publicId);
+    const publicIds = await getCloudinaryPublicIdsByUser(targetUserId);
 
     if (publicIds.length > 0) {
       await deleteCloudinaryImages(publicIds);
