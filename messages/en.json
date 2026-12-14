@@ -42,7 +42,8 @@
     }
   },
   "Footer": {
-    "giveFeedback": "Give me feedback"
+    "giveFeedback": "Give me feedback",
+    "privacyPolicy": "Privacy policy"
   },
   "MapPage": {
     "title": "Map",
