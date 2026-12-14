@@ -44,7 +44,9 @@ export default async function DataDeletionPage() {
             </li>
           </ol>
           <p className="mt-2 text-sm text-muted-foreground/80">
-            Note: The deletion process is immediate and irreversible.
+            Note: The deletion process is immediate and irreversible. Analytics
+            data is not deleted automatically; see the section below to have it
+            deleted as well.
           </p>
         </section>
 
@@ -77,8 +79,9 @@ export default async function DataDeletionPage() {
             3. Manual Data Deletion Request
           </h2>
           <p className="text-muted-foreground leading-relaxed">
-            If you are unable to access your account or prefer that we handle
-            the deletion for you, you can submit a manual data deletion request.
+            If you are unable to access your account, prefer that we handle the
+            deletion for you, or want your analytics data deleted, you can
+            submit a manual data deletion request.
           </p>
           <p className="text-muted-foreground leading-relaxed">
             Please send an email to{" "}

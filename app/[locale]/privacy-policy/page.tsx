@@ -7,7 +7,7 @@ export default async function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Last updated: February 22, 2026
+            Last updated: December 14, 2026
           </p>
         </div>
 
@@ -36,9 +36,10 @@ export default async function PrivacyPolicyPage() {
               associated with your account.
             </li>
             <li>
-              <strong>Usage Data:</strong> We collect anonymized interaction
-              events (such as clicks and searches) to understand how the app is
-              used and to improve the user experience.
+              <strong>Usage Data:</strong> We collect interaction events (such
+              as clicks and searches) to understand how the app is used and to
+              improve the user experience. When you are logged in, these events
+              are linked to your account.
             </li>
             <li>
               <strong>Session Data:</strong> We temporarily collect your IP
@@ -67,7 +68,9 @@ export default async function PrivacyPolicyPage() {
           <h2 className="text-xl font-medium">4. Third-Party Services</h2>
           <p className="text-muted-foreground leading-relaxed">
             We use the following third-party services to operate the application,
-            which may process your data according to their own privacy policies:
+            which may process your data according to their own privacy policies.
+            Some of your data, including your account data, is stored with
+            service providers in the United States:
           </p>
           <ul className="flex flex-col gap-2 pl-6 list-disc text-muted-foreground">
             <li>
@@ -79,7 +82,9 @@ export default async function PrivacyPolicyPage() {
               upload to parking spots.
             </li>
             <li>
-              <strong>PostHog:</strong> For product analytics and usage tracking.
+              <strong>PostHog:</strong> For product analytics and usage
+              tracking, including your name and email address when you are
+              logged in.
             </li>
             <li>
               <strong>Mapbox:</strong> For rendering the interactive map and
@@ -94,8 +99,9 @@ export default async function PrivacyPolicyPage() {
             Your account information and contributions are retained as long as
             your account is active. You have the right to request the complete
             deletion of your personal data and all associated contributions at
-            any time. This can be done directly and instantly from the Settings
-            page within the application, or by contacting us.
+            any time. Deleting your account from the Settings page instantly
+            removes your account data and contributions. To also have your
+            analytics data deleted, contact us.
           </p>
         </section>
 
