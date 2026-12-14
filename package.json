@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "db:migrate": "bun src/lib/db/migrate.ts",
     "lint": "eslint",
     "test": "playwright test"
   },

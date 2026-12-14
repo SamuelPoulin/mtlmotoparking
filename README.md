@@ -38,6 +38,10 @@ bun run dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
+## Database migrations
+
+Change `src/lib/db/schema.ts`, then generate a migration with `bun x drizzle-kit generate` and commit it with your change. Production applies pending migrations when the app starts (see `railpack.json`), so they go live on merge. If a migration fails, the new version doesn't start, and the error is in the container logs.
+
 ## Data source
 
 Parking data originates from Montreal's open data API and is normalized/upserted in the app. Address resolution uses Mapbox reverse geocoding.
