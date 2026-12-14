@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/src/lib/db/drizzle";
 import { locations, parkings } from "@/src/lib/db/schema";
@@ -17,16 +17,16 @@ export async function getParkingSpots() {
       latitude: locations.latitude,
       longitude: locations.longitude,
       address: locations.address,
+      rpa_codes: sql<string[]>`array_agg(distinct ${parkings.rpa_code})`,
+      installed_on: sql<string | null>`min(${parkings.post_execution_date})`,
+      is_new: sql<boolean>`coalesce(min(${parkings.post_execution_date})::date > current_date - 90, false)`,
     })
     .from(locations)
-    .where(
-      exists(
-        db
-          .select({ id: parkings.id })
-          .from(parkings)
-          .where(and(eq(parkings.location_id, locations.id), isActiveMotorcycleSign)),
-      ),
-    );
+    .innerJoin(
+      parkings,
+      and(eq(parkings.location_id, locations.id), isActiveMotorcycleSign),
+    )
+    .groupBy(locations.id);
 }
 
 export type ParkingSpot = Awaited<ReturnType<typeof getParkingSpots>>[number];

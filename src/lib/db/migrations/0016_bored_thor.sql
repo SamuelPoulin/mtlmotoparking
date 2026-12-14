@@ -1,0 +1,1 @@
+ALTER TABLE "parkings" ADD COLUMN "post_execution_date" text;

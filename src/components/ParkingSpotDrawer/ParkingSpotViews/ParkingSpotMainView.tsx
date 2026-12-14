@@ -1,9 +1,16 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Construction, Locate, MapPin, Star } from "lucide-react";
+import {
+  Camera,
+  CalendarCheck,
+  Construction,
+  Locate,
+  MapPin,
+  Star,
+} from "lucide-react";
 import { motion } from "motion/react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { useMemo } from "react";
 import { FaApple, FaGoogle, FaWaze } from "react-icons/fa";
@@ -20,6 +27,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/src/components/ui/accordion";
+import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import {
   Item,
@@ -30,6 +38,7 @@ import {
   ItemTitle,
 } from "@/src/components/ui/item";
 import { Separator } from "@/src/components/ui/separator";
+import { SeasonalSignItem } from "@/src/components/ParkingSpotDrawer/SeasonalSignItem";
 import type { ContributionWithUser } from "@/src/lib/api/contributions";
 import { useSession } from "@/src/lib/auth-client";
 import { useStore } from "@/src/lib/zustand/store";
@@ -45,6 +54,7 @@ type Props = {
 
 export function ParkingSpotMainView({ parking }: Props) {
   const t = useTranslations();
+  const format = useFormatter();
   const { hasTransitioned, setShowContributeView, setHasTransitioned } =
     useStore();
   const { data: session } = useSession();
@@ -151,6 +161,9 @@ export function ParkingSpotMainView({ parking }: Props) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {t("MapPage.motorcycleParking")}
+              {parking.is_new && (
+                <Badge variant="secondary">{t("MapPage.sign.new")}</Badge>
+              )}
               {session && (
                 <Button
                   variant="ghost"
@@ -196,6 +209,8 @@ export function ParkingSpotMainView({ parking }: Props) {
           </ItemActions>
         </Item>
       )}
+
+      <SeasonalSignItem rpaCodes={parking.rpa_codes} />
 
       <div className="flex flex-1 flex-col gap-2">
         <p className="text-muted-foreground text-sm">
@@ -264,7 +279,23 @@ export function ParkingSpotMainView({ parking }: Props) {
           <AccordionTrigger className="text-sm text-muted-foreground hover:text-foreground py-2 px-1">
             {t("MapPage.additionalDetails")}
           </AccordionTrigger>
-          <AccordionContent>
+          <AccordionContent className="flex flex-col gap-2">
+            {parking.installed_on && (
+              <Item variant="muted" size="sm">
+                <ItemMedia variant="icon">
+                  <CalendarCheck />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{t("MapPage.sign.installed")}</ItemTitle>
+                  <ItemDescription>
+                    {format.dateTime(new Date(parking.installed_on), {
+                      dateStyle: "long",
+                      timeZone: "UTC",
+                    })}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            )}
             <Item variant="muted" size="sm">
               <ItemMedia variant="icon">
                 <Locate />

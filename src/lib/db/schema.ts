@@ -34,6 +34,7 @@ export const parkings = pgTable(
     post_id: text(),
     post_version: text(),
     post_conception_date: text(),
+    post_execution_date: text(),
     sign_id: text(),
     sign_rpa_id: text(),
     borough: text(),
@@ -247,6 +248,7 @@ export type APIParking = {
   POTEAU_ID_POT: string;
   POTEAU_VERSION_POT: string;
   DATE_CONCEPTION_POT: string;
+  DATE_EXECUTION_ACT: string | null;
   PANNEAU_ID_PAN: string;
   PANNEAU_ID_RPA: string;
   NOM_ARROND: string;
