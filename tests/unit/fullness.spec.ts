@@ -12,6 +12,11 @@ test("maps each rating to its level", () => {
   ]);
 });
 
+test("clamps out-of-range values", () => {
+  expect(fullnessLevel(0)).toBe("empty");
+  expect(fullnessLevel(80)).toBe("full");
+});
+
 test.describe("contributionLimitReason", () => {
   const base = { recentPhotoCount: 0, recentSpotIds: [], locationId: 7 };
 

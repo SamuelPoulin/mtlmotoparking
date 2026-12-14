@@ -14,7 +14,11 @@ export const FULLNESS_MAX = FULLNESS_LEVELS.length;
 export const FRESHNESS_MS = 2 * 60 * 60 * 1000;
 
 export function fullnessLevel(fullness: number): FullnessLevel {
-  return FULLNESS_LEVELS[fullness - 1];
+  const clamped = Math.min(
+    Math.max(Math.round(fullness), FULLNESS_MIN),
+    FULLNESS_MAX,
+  );
+  return FULLNESS_LEVELS[clamped - 1];
 }
 
 export const SPOTS_PER_HOUR_LIMIT = 5;
