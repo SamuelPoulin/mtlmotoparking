@@ -7,6 +7,7 @@ import {
   Construction,
   Locate,
   MapPin,
+  Snowflake,
   Star,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -47,6 +48,10 @@ import { DrawerHeader, DrawerTitle } from "@/src/components/ui/drawer";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
 import {
+  getContributionSeason,
+  isContributionSeason,
+} from "@/src/lib/parking-signs";
+import {
   LATEST_FULLNESS_QUERY_KEY,
   type SpotFullness,
 } from "@/src/lib/hooks/useLatestFullness";
@@ -82,6 +87,17 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
   const contributions = contributionsData?.contributions ?? [];
 
   const favourite = isFavourite(parking.id);
+
+  const inSeason =
+    session?.user?.role === "admin" ||
+    isContributionSeason(parking.rpa_codes, new Date());
+  const { start: reopening } = getContributionSeason(parking.rpa_codes);
+  const reopensOn = {
+    month: format.dateTime(new Date(2000, reopening.month - 1), {
+      month: "long",
+    }),
+    day: reopening.day,
+  };
 
   const handleContributionDelete = (
     contributionId: number,
@@ -204,15 +220,17 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
         </DrawerTitle>
       </DrawerHeader>
 
-      <FullnessStatus
-        latest={latestFullness}
-        onSelectAction={() =>
-          communityRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          })
-        }
-      />
+      {inSeason && (
+        <FullnessStatus
+          latest={latestFullness}
+          onSelectAction={() =>
+            communityRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            })
+          }
+        />
+      )}
 
       {parking.address && (
         <Item variant="muted" size="sm">
@@ -343,26 +361,45 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
           <h3 className="text-md font-bold text-primary">
             {t("MapPage.community.title")}
           </h3>
-          <div className="flex gap-2">
-            <Button
-              disabled={!session}
-              onClick={() => {
-                posthog.capture("contribute_view_opened", {
-                  parking_id: parking.id,
-                });
-                setHasTransitioned(true);
-                setShowContributeView(true);
-              }}
-            >
-              {t("MapPage.community.contribute")}
-              <Camera />
-            </Button>
-          </div>
+          {inSeason && (
+            <div className="flex gap-2">
+              <Button
+                disabled={!session}
+                onClick={() => {
+                  posthog.capture("contribute_view_opened", {
+                    parking_id: parking.id,
+                  });
+                  setHasTransitioned(true);
+                  setShowContributeView(true);
+                }}
+              >
+                {t("MapPage.community.contribute")}
+                <Camera />
+              </Button>
+            </div>
+          )}
         </div>
-        <p className="text-sm text-muted-foreground">
-          {!session && t("MapPage.community.signInDescription")}
-          {session && t("MapPage.community.description")}
-        </p>
+        {inSeason ? (
+          <p className="text-sm text-muted-foreground">
+            {!session && t("MapPage.community.signInDescription")}
+            {session && t("MapPage.community.description")}
+          </p>
+        ) : (
+          <Item variant="muted">
+            <ItemMedia
+              variant="icon"
+              className="size-10 rounded-md group-has-[[data-slot=item-description]]/item:translate-y-0 group-has-[[data-slot=item-description]]/item:self-center [&_svg:not([class*='size-'])]:size-5"
+            >
+              <Snowflake />
+            </ItemMedia>
+            <ItemContent className="gap-0.5">
+              <ItemTitle>{t("MapPage.community.offSeason.title")}</ItemTitle>
+              <ItemDescription className="text-pretty">
+                {t("MapPage.community.offSeason.description", reopensOn)}
+              </ItemDescription>
+            </ItemContent>
+          </Item>
+        )}
 
         {isLoading ? (
           <div className="flex flex-col gap-3">

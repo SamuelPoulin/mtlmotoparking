@@ -97,7 +97,12 @@
       "submitError": "Failed to submit. Please try again.",
       "noRecentReports": "No reports in the last 2 hours",
       "photoLimitReached": "You can only add one photo per parking spot per day.",
-      "spotLimitReached": "You've rated 5 parking spots in the last hour. Try again a bit later."
+      "spotLimitReached": "You've rated 5 parking spots in the last hour. Try again a bit later.",
+      "offSeason": {
+        "title": "Riding season is over",
+        "description": "Contributions reopen on {month} {day}.",
+        "closed": "Contributions are closed until riding season is back."
+      }
     },
     "sign": {
       "reserved": "Reserved for motorcycles",
