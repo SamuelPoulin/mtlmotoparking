@@ -11,8 +11,8 @@ import {
 
 export type ParkingSpotContributionWithLocation = {
   id: number;
-  cloudinary_public_id: string;
-  cloudinary_url: string;
+  cloudinary_public_id: string | null;
+  cloudinary_url: string | null;
   fullness: number;
   description: string | null;
   createdAt: Date;

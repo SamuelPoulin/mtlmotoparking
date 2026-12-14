@@ -1,11 +1,14 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { Ban, Trash2 } from "lucide-react";
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
 import { CldImage } from "next-cloudinary";
 
+import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import { Button } from "@/src/components/ui/button";
 import {
   Dialog,
@@ -19,6 +22,9 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 import { Spinner } from "@/src/components/ui/spinner";
 import type { ContributionWithUser } from "@/src/lib/api/contributions";
 import { useSession } from "@/src/lib/auth-client";
+import { fullnessLevel } from "@/src/lib/fullness";
+import { LATEST_FULLNESS_QUERY_KEY } from "@/src/lib/hooks/useLatestFullness";
+import { useRelativeTime } from "@/src/lib/hooks/useRelativeTime";
 import { toast } from "sonner";
 
 export function ContributionSkeleton() {
@@ -51,41 +57,9 @@ export function ContributionCard({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isBanning, setIsBanning] = useState(false);
 
-  const fullnessColor = (() => {
-    if (contribution.fullness <= 20)
-      return "bg-green-500/20 text-green-700 dark:text-green-400";
-    if (contribution.fullness <= 40)
-      return "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400";
-    if (contribution.fullness <= 60)
-      return "bg-yellow-500/20 text-yellow-700 dark:text-yellow-400";
-    if (contribution.fullness <= 80)
-      return "bg-orange-500/20 text-orange-700 dark:text-orange-400";
-    return "bg-red-500/20 text-red-700 dark:text-red-400";
-  })();
-
-  const fullnessLabel = (() => {
-    if (contribution.fullness <= 20) return t("empty");
-    if (contribution.fullness <= 40) return t("quiet");
-    if (contribution.fullness <= 60) return t("moderate");
-    if (contribution.fullness <= 80) return t("busy");
-    return t("full");
-  })();
-
-  const relativeTimeT = useTranslations("MapPage.community.relativeTime");
-
-  function formatRelativeTime(date: Date): string {
-    const now = new Date();
-    const diffMs = now.getTime() - new Date(date).getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return relativeTimeT("justNow");
-    if (diffMins < 60) return relativeTimeT("minutesAgo", { count: diffMins });
-    if (diffHours < 24) return relativeTimeT("hoursAgo", { count: diffHours });
-    if (diffDays < 7) return relativeTimeT("daysAgo", { count: diffDays });
-    return new Date(date).toLocaleDateString();
-  }
+  const queryClient = useQueryClient();
+  const formatRelativeTime = useRelativeTime();
+  const fullnessLabel = t(fullnessLevel(contribution.fullness));
 
   const firstName = contribution.user?.name?.split(" ")[0] || "Anonymous";
 
@@ -109,6 +83,7 @@ export function ContributionCard({
       });
 
       onDelete?.(contribution.id, contribution.location_id);
+      queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
     } catch (error) {
       console.error("Error deleting contribution:", error);
     } finally {
@@ -132,6 +107,7 @@ export function ContributionCard({
       }
 
       onDelete?.(contribution.id, contribution.location_id);
+      queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
     } catch (error) {
       console.error("Error banning user:", error);
     } finally {
@@ -141,71 +117,8 @@ export function ContributionCard({
     }
   };
 
-  return (
-    <div className="flex flex-col gap-3 p-3 bg-card border border-border rounded-lg">
-      <div className="relative w-full h-48 rounded-md overflow-hidden">
-        <CldImage
-          className="object-cover"
-          src={contribution.cloudinary_url}
-          alt="Parking spot photo"
-          fill
-        />
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {contribution.user?.image ? (
-            <Image
-              src={contribution.user.image}
-              alt={firstName}
-              width={24}
-              height={24}
-              className="rounded-full"
-            />
-          ) : (
-            <div className="w-6 h-6 rounded-full bg-muted" />
-          )}
-          <span className="text-sm font-medium">{firstName}</span>
-        </div>
-        <span
-          className={`flex text-xs px-2 py-1 rounded-full gap-1 ${fullnessColor}`}
-        >
-          <span>{fullnessLabel}</span>
-          <span>-</span>
-          <span>{formatRelativeTime(contribution.createdAt)}</span>
-        </span>
-      </div>
-      {contribution.description && (
-        <p className="text-sm wrap-break-word text-muted-foreground">
-          {contribution.description}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {isAdmin && !isOwner && (
-          <div className="basis-1/5 grow">
-            <Button
-              className="w-full"
-              variant="destructive"
-              size="sm"
-              onClick={() => setShowBanDialog(true)}
-            >
-              {t("ban")}
-            </Button>
-          </div>
-        )}
-        {(isAdmin || isOwner) && (
-          <div className="basis-4/5 grow">
-            <Button
-              className="w-full"
-              variant="destructive"
-              size="sm"
-              onClick={() => setShowDeleteDialog(true)}
-            >
-              {t("delete")}
-            </Button>
-          </div>
-        )}
-      </div>
-
+  const dialogs = (
+    <>
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
@@ -259,6 +172,121 @@ export function ContributionCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </>
+  );
+
+  if (!contribution.cloudinary_url) {
+    return (
+      <div className="flex flex-col gap-1 py-1.5 pl-3 pr-1.5 bg-card border border-border rounded-lg">
+        <div className="flex items-center gap-2 text-sm">
+          <FullnessRing fullness={contribution.fullness} size={18} />
+          <span className="min-w-0 truncate">
+            <span className="font-medium">{fullnessLabel}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              · {firstName} · {formatRelativeTime(contribution.createdAt)}
+            </span>
+          </span>
+          <div className="ml-auto flex h-8">
+            {isAdmin && !isOwner && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("ban")}
+                onClick={() => setShowBanDialog(true)}
+              >
+                <Ban />
+              </Button>
+            )}
+            {(isAdmin || isOwner) && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("delete")}
+                onClick={() => setShowDeleteDialog(true)}
+              >
+                <Trash2 />
+              </Button>
+            )}
+          </div>
+        </div>
+        {contribution.description && (
+          <p className="pl-[26px] pb-1 text-sm wrap-break-word text-muted-foreground">
+            {contribution.description}
+          </p>
+        )}
+        {dialogs}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3 p-3 bg-card border border-border rounded-lg">
+      <div className="relative w-full h-48 rounded-md overflow-hidden">
+        <CldImage
+          className="object-cover"
+          src={contribution.cloudinary_url}
+          alt="Parking spot photo"
+          fill
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {contribution.user?.image ? (
+            <Image
+              src={contribution.user.image}
+              alt={firstName}
+              width={24}
+              height={24}
+              className="rounded-full"
+            />
+          ) : (
+            <div className="w-6 h-6 rounded-full bg-muted" />
+          )}
+          <span className="text-sm font-medium">{firstName}</span>
+        </div>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <FullnessRing
+            fullness={contribution.fullness}
+            size={14}
+            strokeWidth={2.5}
+          />
+          {fullnessLabel} · {formatRelativeTime(contribution.createdAt)}
+        </span>
+      </div>
+      {contribution.description && (
+        <p className="text-sm wrap-break-word text-muted-foreground">
+          {contribution.description}
+        </p>
+      )}
+      <div className="flex gap-2">
+        {isAdmin && !isOwner && (
+          <div className="basis-1/5 grow">
+            <Button
+              className="w-full"
+              variant="destructive"
+              size="sm"
+              onClick={() => setShowBanDialog(true)}
+            >
+              {t("ban")}
+            </Button>
+          </div>
+        )}
+        {(isAdmin || isOwner) && (
+          <div className="basis-4/5 grow">
+            <Button
+              className="w-full"
+              variant="destructive"
+              size="sm"
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              {t("delete")}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {dialogs}
     </div>
   );
 }

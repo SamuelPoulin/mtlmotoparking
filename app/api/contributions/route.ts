@@ -5,8 +5,12 @@ import {
   createContribution,
   getContributionWithUser,
   getContributionsForLocation,
-  getUserContributionCountForLocationRecently,
+  getUserFreshRatingWithoutPhoto,
+  getUserPhotoCountForLocationRecently,
+  getUserSpotIdsRatedInLastHour,
+  updateRating,
 } from "@/src/lib/api/contributions";
+import { contributionLimitReason } from "@/src/lib/fullness";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
 import {
   createContributionSchema,
@@ -74,48 +78,72 @@ export async function POST(request: NextRequest) {
       description,
     } = parsed.data;
 
-    const assetIsValid = await verifyContributionAssetOwnership({
-      publicId: cloudinary_public_id,
-      expectedOwnerUserId: session.user.id,
-      expectedSecureUrl: cloudinary_url,
-    });
+    const photo =
+      cloudinary_public_id && cloudinary_url
+        ? { publicId: cloudinary_public_id, url: cloudinary_url }
+        : null;
+    const hasPhoto = photo !== null;
 
-    if (!assetIsValid) {
+    if (
+      photo &&
+      !(await verifyContributionAssetOwnership({
+        publicId: photo.publicId,
+        expectedOwnerUserId: session.user.id,
+        expectedSecureUrl: photo.url,
+      }))
+    ) {
       return NextResponse.json(
         { error: "Uploaded asset could not be validated" },
         { status: 403 },
       );
     }
 
-    const existingCount = await getUserContributionCountForLocationRecently(
-      session.user.id,
-      location_id,
-    );
+    if (!isAdmin) {
+      const [recentPhotoCount, recentSpotIds] = await Promise.all([
+        getUserPhotoCountForLocationRecently(session.user.id, location_id),
+        getUserSpotIdsRatedInLastHour(session.user.id),
+      ]);
 
-    if (!isAdmin && existingCount >= 1) {
-      return NextResponse.json(
-        {
-          error:
-            "You can only submit one contribution per parking spot per day",
-        },
-        { status: 429 },
-      );
+      const reason = contributionLimitReason({
+        hasPhoto,
+        recentPhotoCount,
+        recentSpotIds,
+        locationId: location_id,
+      });
+
+      if (reason) {
+        return NextResponse.json({ error: reason }, { status: 429 });
+      }
     }
 
-    const contribution = await createContribution({
-      location_id,
-      user_id: session.user.id,
-      cloudinary_public_id,
-      cloudinary_url,
-      fullness,
-      description: description || null,
-    });
+    const previousRating = hasPhoto
+      ? null
+      : await getUserFreshRatingWithoutPhoto(session.user.id, location_id);
 
-    const contributionWithUser = await getContributionWithUser(contribution.id);
+    let contributionId: number;
+    if (previousRating) {
+      await updateRating(previousRating.id, {
+        fullness,
+        description: description || null,
+      });
+      contributionId = previousRating.id;
+    } else {
+      const contribution = await createContribution({
+        location_id,
+        user_id: session.user.id,
+        cloudinary_public_id: photo?.publicId ?? null,
+        cloudinary_url: photo?.url ?? null,
+        fullness,
+        description: description || null,
+      });
+      contributionId = contribution.id;
+    }
+
+    const contributionWithUser = await getContributionWithUser(contributionId);
 
     return NextResponse.json(
       { contribution: contributionWithUser },
-      { status: 201 },
+      { status: previousRating ? 200 : 201 },
     );
   } catch (error) {
     console.error("Error creating contribution:", error);

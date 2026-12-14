@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { auth } from "@/src/lib/auth";
 import { deleteCloudinaryImages } from "@/src/lib/api/cloudinary";
+import { getCloudinaryPublicIdsByUser } from "@/src/lib/api/contributions";
 import { db } from "@/src/lib/db/drizzle";
 import { parking_spot_contributions } from "@/src/lib/db/schema";
 
@@ -16,12 +17,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    const contributions = await db
-      .select({ publicId: parking_spot_contributions.cloudinary_public_id })
-      .from(parking_spot_contributions)
-      .where(eq(parking_spot_contributions.user_id, sessionData.user.id));
-
-    const publicIds = contributions.map((c) => c.publicId);
+    const publicIds = await getCloudinaryPublicIdsByUser(sessionData.user.id);
 
     if (publicIds.length > 0) {
       await deleteCloudinaryImages(publicIds);

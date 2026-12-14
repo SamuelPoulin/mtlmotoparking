@@ -56,8 +56,8 @@
     "address": "Adresse",
     "community": {
       "title": "Communauté",
-      "description": "Contribuer des images et descriptions des zones de stationnement pour aider les autres utilisateurs de mtlmotoparking.",
-      "signInDescription": "Connectez-vous pour contribuer en partageant des images et descriptions des zones de stationnement pour aider les autres utilisateurs de mtlmotoparking.",
+      "description": "Indiquez aux autres motocyclistes à quel point cet endroit est occupé, avec une photo si possible.",
+      "signInDescription": "Connectez-vous pour indiquer aux autres motocyclistes à quel point cet endroit est occupé.",
       "emptyCommunity": {
         "title": "Aucune contribution de la communauté pour cette place de stationnement.",
         "description": "Contribuez la première!"
@@ -67,7 +67,7 @@
       "banSuccess": "Succès!",
       "deleteSuccess": "Succès!",
       "photo": "Photo",
-      "tapToUpload": "Appuyer pour ajouter une photo",
+      "tapToUpload": "Appuyer pour ajouter une photo (facultatif)",
       "howFull": "Taux d'occupation?",
       "empty": "Vide",
       "quiet": "Peu occupé",
@@ -75,7 +75,7 @@
       "busy": "Achalandé",
       "full": "Complet",
       "descriptionTextbox": {
-        "label": "Description",
+        "label": "Description (facultatif)",
         "placeholder": "Quelque chose à signaler..."
       },
       "banModal": {
@@ -94,13 +94,15 @@
       "deleting": "Patienter...",
       "banning": "Patienter...",
       "submitError": "Échec. Veuillez réessayer.",
-      "dailyLimitReached": "Vous ne pouvez soumettre qu'une contribution par stationnement par jour.",
       "relativeTime": {
         "justNow": "À l'instant",
         "minutesAgo": "Il y a {count}m",
         "hoursAgo": "Il y a {count}h",
         "daysAgo": "Il y a {count}j"
-      }
+      },
+      "noRecentReports": "Aucun signalement depuis 2 heures",
+      "photoLimitReached": "Vous ne pouvez ajouter qu'une photo par stationnement par jour.",
+      "spotLimitReached": "Vous avez évalué 5 stationnements dans la dernière heure. Réessayez un peu plus tard."
     },
     "sign": {
       "reserved": "Réservé aux motos",

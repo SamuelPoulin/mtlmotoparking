@@ -12,11 +12,12 @@ import {
 import { motion } from "motion/react";
 import { useFormatter, useTranslations } from "next-intl";
 import posthog from "posthog-js";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { FaApple, FaGoogle, FaWaze } from "react-icons/fa";
 
 import { CopyButton } from "@/src/components/CopyButton";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
+import { FullnessStatus } from "@/src/components/ParkingSpotDrawer/FullnessStatus";
 import {
   ContributionCard,
   ContributionSkeleton,
@@ -45,14 +46,19 @@ import { useStore } from "@/src/lib/zustand/store";
 import { DrawerHeader, DrawerTitle } from "@/src/components/ui/drawer";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
+import {
+  LATEST_FULLNESS_QUERY_KEY,
+  type SpotFullness,
+} from "@/src/lib/hooks/useLatestFullness";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type Props = {
   parking: ParkingSpot;
+  latestFullness?: SpotFullness;
 };
 
-export function ParkingSpotMainView({ parking }: Props) {
+export function ParkingSpotMainView({ parking, latestFullness }: Props) {
   const t = useTranslations();
   const format = useFormatter();
   const { hasTransitioned, setShowContributeView, setHasTransitioned } =
@@ -98,7 +104,10 @@ export function ParkingSpotMainView({ parking }: Props) {
     queryClient.invalidateQueries({
       queryKey: ["user-settings"],
     });
+    queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
   };
+
+  const communityRef = useRef<HTMLDivElement>(null);
 
   const parkingUrl = useMemo(() => {
     const url = new URL(window.location.href);
@@ -194,6 +203,16 @@ export function ParkingSpotMainView({ parking }: Props) {
           </div>
         </DrawerTitle>
       </DrawerHeader>
+
+      <FullnessStatus
+        latest={latestFullness}
+        onSelectAction={() =>
+          communityRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          })
+        }
+      />
 
       {parking.address && (
         <Item variant="muted" size="sm">
@@ -319,7 +338,7 @@ export function ParkingSpotMainView({ parking }: Props) {
 
       <Separator />
 
-      <div className="relative flex flex-col gap-4">
+      <div ref={communityRef} className="relative flex flex-col gap-4">
         <div className="flex justify-between items-center">
           <h3 className="text-md font-bold text-primary">
             {t("MapPage.community.title")}

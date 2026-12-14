@@ -154,8 +154,8 @@ export const parking_spot_contributions = pgTable(
     user_id: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    cloudinary_public_id: text().notNull(),
-    cloudinary_url: text().notNull(),
+    cloudinary_public_id: text(),
+    cloudinary_url: text(),
     fullness: integer().notNull(),
     description: text(),
     ...timestamps,
