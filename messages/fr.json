@@ -42,7 +42,8 @@
     }
   },
   "Footer": {
-    "giveFeedback": "Donnez-moi votre avis"
+    "giveFeedback": "Donnez-moi votre avis",
+    "privacyPolicy": "Politique de confidentialité"
   },
   "MapPage": {
     "title": "Carte",
