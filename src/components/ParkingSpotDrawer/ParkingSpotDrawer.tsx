@@ -8,6 +8,7 @@ import { Marker } from "react-map-gl/maplibre";
 
 import type { ParkingSpot } from "@/src/lib/api/parkings";
 import { isReservedOn } from "@/src/lib/parking-signs";
+import { cn } from "@/src/lib/utils";
 import { ParkingSpotMainView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotMainView";
 import { useStore } from "@/src/lib/zustand/store";
 import { ParkingSpotContributeView } from "@/src/components/ParkingSpotDrawer/ParkingSpotViews/ParkingSpotContributeView";
@@ -71,7 +72,11 @@ export function ParkingSpotDrawer({ parking }: Props) {
       >
         <button
           type="button"
-          className={`${launchParkingSpotId === parking.id ? "marker-pulse " : ""}${isReservedOn(parking.rpa_codes, new Date()) ? "" : "opacity-60 "}relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md hover:bg-accent hover:text-accent-foreground`}
+          className={cn(
+            "relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md hover:bg-accent hover:text-accent-foreground",
+            launchParkingSpotId === parking.id && "marker-pulse",
+            !isReservedOn(parking.rpa_codes, new Date()) && "opacity-60",
+          )}
           onClick={() => {
             posthog.capture("parking_spot_opened", {
               id: parking.id,

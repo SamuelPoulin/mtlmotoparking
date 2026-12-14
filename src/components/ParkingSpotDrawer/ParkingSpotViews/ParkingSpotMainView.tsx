@@ -289,8 +289,9 @@ export function ParkingSpotMainView({ parking }: Props) {
                 <ItemContent>
                   <ItemTitle>{t("MapPage.sign.installed")}</ItemTitle>
                   <ItemDescription>
-                    {format.dateTime(new Date(`${parking.installed_on}T12:00`), {
+                    {format.dateTime(new Date(parking.installed_on), {
                       dateStyle: "long",
+                      timeZone: "UTC",
                     })}
                   </ItemDescription>
                 </ItemContent>
