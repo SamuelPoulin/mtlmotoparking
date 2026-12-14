@@ -97,7 +97,12 @@
       "submitError": "Échec. Veuillez réessayer.",
       "noRecentReports": "Aucune mise à jour depuis 2 heures",
       "photoLimitReached": "Vous avez déjà ajouté une photo ici aujourd'hui.",
-      "spotLimitReached": "Maximum de 5 stationnements par heure. Réessayez bientôt!"
+      "spotLimitReached": "Maximum de 5 stationnements par heure. Réessayez bientôt!",
+      "offSeason": {
+        "title": "La saison de moto est terminée",
+        "description": "Les contributions reprennent le {day, plural, =1 {1er} other {#}} {month}.",
+        "closed": "Les contributions sont fermées jusqu'au retour de la saison de moto."
+      }
     },
     "sign": {
       "reserved": "Réservé aux motos",

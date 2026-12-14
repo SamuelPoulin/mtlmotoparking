@@ -10,6 +10,8 @@ import {
   updateRating,
 } from "@/src/lib/api/contributions";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
+import { getSpotRpaCodes } from "@/src/lib/api/parkings";
+import { isContributionSeason } from "@/src/lib/parking-signs";
 import {
   createContributionSchema,
   DESCRIPTION_MAX_LENGTH,
@@ -97,6 +99,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!isAdmin) {
+      const rpaCodes = await getSpotRpaCodes(location_id);
+      if (!isContributionSeason(rpaCodes, new Date())) {
+        return NextResponse.json({ error: "off_season" }, { status: 403 });
+      }
+
       const { canRate, canAddPhoto } = await getContributionLimits(
         session.user.id,
         location_id,

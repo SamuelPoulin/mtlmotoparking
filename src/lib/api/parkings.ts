@@ -29,4 +29,13 @@ export async function getParkingSpots() {
     .groupBy(locations.id);
 }
 
+export async function getSpotRpaCodes(locationId: number) {
+  const rows = await db
+    .selectDistinct({ rpa_code: parkings.rpa_code })
+    .from(parkings)
+    .where(and(eq(parkings.location_id, locationId), isActiveMotorcycleSign));
+
+  return rows.flatMap((row) => (row.rpa_code ? [row.rpa_code] : []));
+}
+
 export type ParkingSpot = Awaited<ReturnType<typeof getParkingSpots>>[number];

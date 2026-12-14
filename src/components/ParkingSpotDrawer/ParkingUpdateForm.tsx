@@ -124,6 +124,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         const { error } = await res.json();
         if (error === "photo_limit") throw new Error(t("photoLimitReached"));
         if (error === "spot_limit") throw new Error(t("spotLimitReached"));
+        if (error === "off_season") throw new Error(t("offSeason.closed"));
         throw new Error(t("submitError"));
       }
 
