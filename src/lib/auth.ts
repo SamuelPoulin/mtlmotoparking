@@ -1,17 +1,17 @@
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { admin, testUtils } from "better-auth/plugins";
+import { admin } from "better-auth/plugins";
 
 import { db } from "@/src/lib/db/drizzle";
 import * as schema from "@/src/lib/db/schema";
 
-export const auth = betterAuth({
+export const authOptions = {
   baseURL: process.env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
   }),
-  plugins: [admin(), testUtils()],
+  plugins: [admin()],
   user: {
     deleteUser: {
       enabled: true,
@@ -27,4 +27,6 @@ export const auth = betterAuth({
       clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
     },
   },
-});
+} satisfies BetterAuthOptions;
+
+export const auth = betterAuth(authOptions);

@@ -1,6 +1,14 @@
 import { mkdir, rm } from "node:fs/promises";
 
-import { auth } from "@/src/lib/auth";
+import { betterAuth } from "better-auth";
+import { testUtils } from "better-auth/plugins";
+
+import { authOptions } from "@/src/lib/auth";
+
+export const testAuth = betterAuth({
+  ...authOptions,
+  plugins: [...authOptions.plugins, testUtils()],
+});
 
 export const AUTH_DIR = "tests/.auth";
 export const ADMIN_STORAGE_STATE = `${AUTH_DIR}/admin.json`;
@@ -17,7 +25,7 @@ export async function ensureAuthDirAndResetStates() {
 }
 
 export async function deleteUserByEmail(email: string) {
-  const ctx = await auth.$context;
+  const ctx = await testAuth.$context;
   const existing = await ctx.internalAdapter.findUserByEmail(email);
   if (existing) await ctx.internalAdapter.deleteUser(existing.user.id);
 }
