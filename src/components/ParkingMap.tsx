@@ -15,7 +15,7 @@ import { ParkingSpotDrawer } from "@/src/components/ParkingSpotDrawer/ParkingSpo
 import { SearchAddressButton } from "@/src/components/SearchAddressButton";
 import { WinterMap } from "@/src/components/WinterMap";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
-import { isWinter } from "@/src/lib/parking-signs";
+import { isReservedOn } from "@/src/lib/parking-signs";
 import { useStore } from "@/src/lib/zustand/store";
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -120,7 +120,9 @@ export function ParkingMap({ parkings }: Props) {
         onLoad={() => setMapLoaded(true)}
       >
         <GeolocateControl position="bottom-right" />
-        {isWinter(new Date()) && <WinterMap />}
+        {parkings.some(
+          (parking) => !isReservedOn(parking.rpa_codes, new Date()),
+        ) && <WinterMap />}
         {parkings.map((parking) => (
           <ParkingSpotDrawer key={parking.id} parking={parking} />
         ))}

@@ -108,10 +108,6 @@
       "range": "Du {startDay, plural, =1 {1er} other {#}} {startMonth} au {endDay, plural, =1 {1er} other {#}} {endMonth}",
       "new": "Nouveau",
       "installed": "Panneau installé"
-    },
-    "winter": {
-      "button": "Infos hiver",
-      "tip": "Les places estompées reviennent le {day, plural, =1 {1er} other {#}} {month}"
     }
   },
   "SignInPage": {

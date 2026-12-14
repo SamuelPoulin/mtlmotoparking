@@ -45,7 +45,6 @@ import { useStore } from "@/src/lib/zustand/store";
 import { DrawerHeader, DrawerTitle } from "@/src/components/ui/drawer";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
-import { isNewSign } from "@/src/lib/parking-signs";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -162,7 +161,7 @@ export function ParkingSpotMainView({ parking }: Props) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {t("MapPage.motorcycleParking")}
-              {isNewSign(parking.installed_on, new Date()) && (
+              {parking.is_new && (
                 <Badge variant="secondary">{t("MapPage.sign.new")}</Badge>
               )}
               {session && (

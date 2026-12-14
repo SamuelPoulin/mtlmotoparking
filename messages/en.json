@@ -108,10 +108,6 @@
       "range": "{startMonth} {startDay} to {endMonth} {endDay}",
       "new": "New",
       "installed": "Sign installed"
-    },
-    "winter": {
-      "button": "Winter info",
-      "tip": "Faded spots return {month} {day}"
     }
   },
   "SignInPage": {
