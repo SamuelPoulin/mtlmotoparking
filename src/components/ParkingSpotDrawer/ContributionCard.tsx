@@ -2,12 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import posthog from "posthog-js";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
 import { CldImage } from "next-cloudinary";
 
-import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
+import {
+  FullnessRing,
+  fullnessLevel,
+} from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import { Button } from "@/src/components/ui/button";
 import {
   Dialog,
@@ -21,9 +24,7 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 import { Spinner } from "@/src/components/ui/spinner";
 import type { ContributionWithUser } from "@/src/lib/api/contributions";
 import { useSession } from "@/src/lib/auth-client";
-import { fullnessLevel } from "@/src/lib/fullness";
 import { LATEST_FULLNESS_QUERY_KEY } from "@/src/lib/hooks/useLatestFullness";
-import { useRelativeTime } from "@/src/lib/hooks/useRelativeTime";
 import { toast } from "sonner";
 
 export function ContributionSkeleton() {
@@ -57,7 +58,8 @@ export function ContributionCard({
   const [isBanning, setIsBanning] = useState(false);
 
   const queryClient = useQueryClient();
-  const formatRelativeTime = useRelativeTime();
+  const format = useFormatter();
+  const now = useNow();
   const fullnessLabel = t(fullnessLevel(contribution.fullness));
 
   const firstName = contribution.user?.name?.split(" ")[0] || "Anonymous";
@@ -149,7 +151,7 @@ export function ContributionCard({
             size={14}
             strokeWidth={2.5}
           />
-          {fullnessLabel} · {formatRelativeTime(contribution.createdAt)}
+          {fullnessLabel} · {format.relativeTime(new Date(contribution.createdAt), now)}
         </span>
       </div>
       {contribution.description && (

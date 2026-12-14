@@ -6,11 +6,9 @@ import {
   getContributionWithUser,
   getContributionsForLocation,
   getUserFreshRatingWithoutPhoto,
-  getUserPhotoCountForLocationRecently,
-  getUserSpotIdsRatedInLastHour,
+  getContributionLimits,
   updateRating,
 } from "@/src/lib/api/contributions";
-import { contributionLimitReason } from "@/src/lib/fullness";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
 import {
   createContributionSchema,
@@ -99,20 +97,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (!isAdmin) {
-      const [recentPhotoCount, recentSpotIds] = await Promise.all([
-        getUserPhotoCountForLocationRecently(session.user.id, location_id),
-        getUserSpotIdsRatedInLastHour(session.user.id),
-      ]);
+      const { canRate, canAddPhoto } = await getContributionLimits(
+        session.user.id,
+        location_id,
+      );
 
-      const reason = contributionLimitReason({
-        hasPhoto,
-        recentPhotoCount,
-        recentSpotIds,
-        locationId: location_id,
-      });
-
-      if (reason) {
-        return NextResponse.json({ error: reason }, { status: 429 });
+      if (!canRate) {
+        return NextResponse.json({ error: "spot_limit" }, { status: 429 });
+      }
+      if (hasPhoto && !canAddPhoto) {
+        return NextResponse.json({ error: "photo_limit" }, { status: 429 });
       }
     }
 

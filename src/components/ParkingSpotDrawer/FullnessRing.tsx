@@ -1,9 +1,19 @@
-import {
-  FULLNESS_MAX,
-  fullnessLevel,
-  type FullnessLevel,
-} from "@/src/lib/fullness";
 import { cn } from "@/src/lib/utils";
+
+export const FULLNESS_LEVELS = [
+  "empty",
+  "quiet",
+  "moderate",
+  "busy",
+  "full",
+] as const;
+
+type FullnessLevel = (typeof FULLNESS_LEVELS)[number];
+
+export function fullnessLevel(fullness: number): FullnessLevel {
+  const clamped = Math.min(Math.max(Math.round(fullness), 1), 5);
+  return FULLNESS_LEVELS[clamped - 1];
+}
 
 const STROKE: Record<FullnessLevel, string> = {
   empty: "stroke-green-500",
@@ -29,7 +39,7 @@ export function FullnessRing({
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(fullness, FULLNESS_MAX) / FULLNESS_MAX;
+  const progress = Math.min(fullness, 5) / 5;
   const stroke = STROKE[fullnessLevel(fullness)];
 
   return (

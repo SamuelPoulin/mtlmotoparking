@@ -94,12 +94,6 @@
       "deleting": "Deleting...",
       "banning": "Banning...",
       "submitError": "Failed to submit. Please try again.",
-      "relativeTime": {
-        "justNow": "Just now",
-        "minutesAgo": "{count}m ago",
-        "hoursAgo": "{count}h ago",
-        "daysAgo": "{count}d ago"
-      },
       "noRecentReports": "No reports in the last 2 hours",
       "photoLimitReached": "You can only add one photo per parking spot per day.",
       "spotLimitReached": "You've rated 5 parking spots in the last hour. Try again a bit later."

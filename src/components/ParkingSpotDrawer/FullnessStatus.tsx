@@ -1,9 +1,12 @@
 "use client";
 
 import { ChevronDown, Motorbike } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 
-import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
+import {
+  FullnessRing,
+  fullnessLevel,
+} from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import {
   Item,
   ItemActions,
@@ -12,10 +15,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/src/components/ui/item";
-import { fullnessLevel } from "@/src/lib/fullness";
 import { cn } from "@/src/lib/utils";
 import type { SpotFullness } from "@/src/lib/hooks/useLatestFullness";
-import { useRelativeTime } from "@/src/lib/hooks/useRelativeTime";
 
 type Props = {
   latest?: SpotFullness;
@@ -24,7 +25,8 @@ type Props = {
 
 export function FullnessStatus({ latest, onSelectAction }: Props) {
   const t = useTranslations("MapPage.community");
-  const formatRelativeTime = useRelativeTime();
+  const format = useFormatter();
+  const now = useNow();
 
   const content = latest ? (
     <>
@@ -40,7 +42,7 @@ export function FullnessStatus({ latest, onSelectAction }: Props) {
       <ItemContent className="gap-0">
         <ItemTitle>{t(fullnessLevel(latest.fullness))}</ItemTitle>
         <ItemDescription>
-          {formatRelativeTime(latest.createdAt)}
+          {format.relativeTime(new Date(latest.createdAt), now)}
         </ItemDescription>
       </ItemContent>
     </>

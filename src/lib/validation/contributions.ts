@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { FULLNESS_MAX, FULLNESS_MIN } from "@/src/lib/fullness";
 import {
   isContributionAssetPublicId,
   isValidCloudinaryUrl,
@@ -21,7 +20,7 @@ export const createContributionSchema = z
       .url()
       .refine(isValidCloudinaryUrl, "Invalid cloudinary_url")
       .nullish(),
-    fullness: z.coerce.number().int().min(FULLNESS_MIN).max(FULLNESS_MAX),
+    fullness: z.coerce.number().int().min(1).max(5),
     description: z.string().max(DESCRIPTION_MAX_LENGTH).optional().nullable(),
   })
   .refine((data) => !data.cloudinary_public_id === !data.cloudinary_url, {

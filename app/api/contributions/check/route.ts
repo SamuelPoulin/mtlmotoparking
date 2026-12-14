@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
-import {
-  getUserPhotoCountForLocationRecently,
-  getUserSpotIdsRatedInLastHour,
-} from "@/src/lib/api/contributions";
-import { contributionLimitReason } from "@/src/lib/fullness";
+import { getContributionLimits } from "@/src/lib/api/contributions";
 
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({
@@ -38,22 +34,14 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const [recentPhotoCount, recentSpotIds] = await Promise.all([
-    getUserPhotoCountForLocationRecently(session.user.id, Number(locationId)),
-    getUserSpotIdsRatedInLastHour(session.user.id),
-  ]);
-
-  const limits = {
-    recentPhotoCount,
-    recentSpotIds,
-    locationId: Number(locationId),
-  };
-  const ratingReason = contributionLimitReason({ ...limits, hasPhoto: false });
-  const photoReason = contributionLimitReason({ ...limits, hasPhoto: true });
+  const { canRate, canAddPhoto } = await getContributionLimits(
+    session.user.id,
+    Number(locationId),
+  );
 
   return NextResponse.json({
-    canContribute: ratingReason === null,
-    canAddPhoto: photoReason === null,
-    reason: ratingReason ?? photoReason,
+    canContribute: canRate,
+    canAddPhoto,
+    reason: canRate ? null : "spot_limit",
   });
 }

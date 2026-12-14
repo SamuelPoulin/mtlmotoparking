@@ -1,13 +1,16 @@
 import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import { db } from "@/src/lib/db/drizzle";
-import { FRESHNESS_MS, PHOTO_COOLDOWN_MS } from "@/src/lib/fullness";
 import {
   parking_spot_contributions,
   user,
   type NewParkingSpotContribution,
   type ParkingSpotContribution,
 } from "@/src/lib/db/schema";
+
+const FRESHNESS_MS = 2 * 60 * 60 * 1000;
+const PHOTO_COOLDOWN_MS = 18 * 60 * 60 * 1000;
+const SPOTS_PER_HOUR_LIMIT = 5;
 
 export type ContributionWithUser = ParkingSpotContribution & {
   user: { name: string | null; image: string | null } | null;
@@ -51,39 +54,38 @@ function since(ms: number): Date {
   return new Date(Date.now() - ms);
 }
 
-export async function getUserPhotoCountForLocationRecently(
+export async function getContributionLimits(
   userId: string,
   locationId: number,
-): Promise<number> {
-  const result = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(parking_spot_contributions)
-    .where(
-      and(
-        eq(parking_spot_contributions.user_id, userId),
-        eq(parking_spot_contributions.location_id, locationId),
-        isNotNull(parking_spot_contributions.cloudinary_public_id),
-        gt(parking_spot_contributions.createdAt, since(PHOTO_COOLDOWN_MS)),
+): Promise<{ canRate: boolean; canAddPhoto: boolean }> {
+  const [[photos], ratedSpots] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(parking_spot_contributions)
+      .where(
+        and(
+          eq(parking_spot_contributions.user_id, userId),
+          eq(parking_spot_contributions.location_id, locationId),
+          isNotNull(parking_spot_contributions.cloudinary_public_id),
+          gt(parking_spot_contributions.createdAt, since(PHOTO_COOLDOWN_MS)),
+        ),
       ),
-    );
-
-  return result[0]?.count ?? 0;
-}
-
-export async function getUserSpotIdsRatedInLastHour(
-  userId: string,
-): Promise<number[]> {
-  const rows = await db
-    .selectDistinct({ locationId: parking_spot_contributions.location_id })
-    .from(parking_spot_contributions)
-    .where(
-      and(
-        eq(parking_spot_contributions.user_id, userId),
-        gt(parking_spot_contributions.createdAt, since(60 * 60 * 1000)),
+    db
+      .selectDistinct({ locationId: parking_spot_contributions.location_id })
+      .from(parking_spot_contributions)
+      .where(
+        and(
+          eq(parking_spot_contributions.user_id, userId),
+          gt(parking_spot_contributions.createdAt, since(60 * 60 * 1000)),
+        ),
       ),
-    );
+  ]);
 
-  return rows.map((r) => r.locationId);
+  const canRate =
+    ratedSpots.length < SPOTS_PER_HOUR_LIMIT ||
+    ratedSpots.some((spot) => spot.locationId === locationId);
+
+  return { canRate, canAddPhoto: canRate && photos.count === 0 };
 }
 
 export async function getUserFreshRatingWithoutPhoto(

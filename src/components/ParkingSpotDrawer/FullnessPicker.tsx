@@ -2,8 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
-import { FULLNESS_LEVELS } from "@/src/lib/fullness";
+import {
+  FULLNESS_LEVELS,
+  FullnessRing,
+} from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import { cn } from "@/src/lib/utils";
 
 type Props = {

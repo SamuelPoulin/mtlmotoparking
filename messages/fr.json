@@ -56,8 +56,8 @@
     "address": "Adresse",
     "community": {
       "title": "Communauté",
-      "description": "Indiquez aux autres motocyclistes à quel point cet endroit est occupé, avec une photo si possible.",
-      "signInDescription": "Connectez-vous pour indiquer aux autres motocyclistes à quel point cet endroit est occupé.",
+      "description": "Partagez l'achalandage de ce stationnement, avec une photo si vous pouvez.",
+      "signInDescription": "Connectez-vous pour partager l'achalandage de ce stationnement.",
       "emptyCommunity": {
         "title": "Aucune contribution de la communauté pour cette place de stationnement.",
         "description": "Contribuez la première!"
@@ -67,7 +67,7 @@
       "banSuccess": "Succès!",
       "deleteSuccess": "Succès!",
       "photo": "Photo",
-      "tapToUpload": "Appuyer pour ajouter une photo (facultatif)",
+      "tapToUpload": "Appuyer pour ajouter une photo (optionnel)",
       "howFull": "Taux d'occupation?",
       "empty": "Vide",
       "quiet": "Peu occupé",
@@ -75,7 +75,7 @@
       "busy": "Achalandé",
       "full": "Complet",
       "descriptionTextbox": {
-        "label": "Description (facultatif)",
+        "label": "Description (optionnel)",
         "placeholder": "Quelque chose à signaler..."
       },
       "banModal": {
@@ -94,15 +94,9 @@
       "deleting": "Patienter...",
       "banning": "Patienter...",
       "submitError": "Échec. Veuillez réessayer.",
-      "relativeTime": {
-        "justNow": "À l'instant",
-        "minutesAgo": "Il y a {count}m",
-        "hoursAgo": "Il y a {count}h",
-        "daysAgo": "Il y a {count}j"
-      },
-      "noRecentReports": "Aucun signalement depuis 2 heures",
-      "photoLimitReached": "Vous ne pouvez ajouter qu'une photo par stationnement par jour.",
-      "spotLimitReached": "Vous avez évalué 5 stationnements dans la dernière heure. Réessayez un peu plus tard."
+      "noRecentReports": "Aucune mise à jour depuis 2 heures",
+      "photoLimitReached": "Vous avez déjà ajouté une photo ici aujourd'hui.",
+      "spotLimitReached": "Maximum de 5 stationnements par heure. Réessayez bientôt!"
     },
     "sign": {
       "reserved": "Réservé aux motos",
