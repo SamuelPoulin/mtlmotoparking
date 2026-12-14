@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/i18n/navigation";
 
 import { HeaderMenu } from "@/src/components/layout/HeaderMenu";
 import { ErrorToast } from "@/src/components/ErrorToast";

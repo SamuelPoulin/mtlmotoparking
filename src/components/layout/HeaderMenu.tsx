@@ -2,8 +2,8 @@
 
 import { Cog, LogOut, Map, Menu, Search, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useRouter } from "@/src/i18n/navigation";
+import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useQueryClient } from "@tanstack/react-query";
