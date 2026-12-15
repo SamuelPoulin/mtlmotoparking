@@ -62,7 +62,7 @@ export function ContributionCard({
   const now = useNow();
   const fullnessLabel = t(fullnessLevel(contribution.fullness));
 
-  const firstName = contribution.user?.name?.split(" ")[0] || "Anonymous";
+  const firstName = contribution.user?.name?.split(" ")[0] || t("anonymous");
 
   const isAdmin = session?.data?.user?.role === "admin";
   const isOwner = session?.data?.user?.id === contribution.user_id;
@@ -85,10 +85,11 @@ export function ContributionCard({
 
       onDelete?.(contribution.id, contribution.location_id);
       queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
+      toast.success(t("deleteSuccess"));
     } catch (error) {
       console.error("Error deleting contribution:", error);
+      toast.error(t("deleteError"));
     } finally {
-      toast.success(t("deleteSuccess"));
       setIsDeleting(false);
       setShowDeleteDialog(false);
     }
@@ -109,10 +110,11 @@ export function ContributionCard({
 
       onDelete?.(contribution.id, contribution.location_id);
       queryClient.invalidateQueries({ queryKey: LATEST_FULLNESS_QUERY_KEY });
+      toast.success(t("banSuccess"));
     } catch (error) {
       console.error("Error banning user:", error);
+      toast.error(t("banError"));
     } finally {
-      toast.success(t("banSuccess"));
       setIsBanning(false);
       setShowBanDialog(false);
     }
@@ -200,7 +202,7 @@ export function ContributionCard({
               onClick={() => setShowDeleteDialog(false)}
               disabled={isDeleting}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -226,7 +228,7 @@ export function ContributionCard({
               onClick={() => setShowBanDialog(false)}
               disabled={isBanning}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               variant="destructive"

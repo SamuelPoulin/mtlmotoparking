@@ -67,6 +67,9 @@
       "contributeSuccess": "Contribution submitted!",
       "banSuccess": "Success!",
       "deleteSuccess": "Contribution deleted!",
+      "deleteError": "Failed to delete contribution. Please try again.",
+      "banError": "Failed to ban user. Please try again.",
+      "anonymous": "Anonymous",
       "photo": "Photo",
       "tapToUpload": "Tap to add a photo (optional)",
       "howFull": "How full is it?",
@@ -121,7 +124,8 @@
     "signIn": {
       "button": "Sign In",
       "description": "Sign in to contribute to the community and share parking spot updates!"
-    }
+    },
+    "signOut": "Sign out"
   },
   "Favourites": {
     "title": "Favourites",
