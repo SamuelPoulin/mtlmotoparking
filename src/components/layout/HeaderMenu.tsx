@@ -275,7 +275,7 @@ export function HeaderMenu() {
                 variant="ghost"
                 size="icon"
                 onClick={handleSignout}
-                aria-label="Toggle menu"
+                aria-label={tMenu("signOut")}
               >
                 {isSigningOut ? <Spinner /> : <LogOut />}
               </Button>

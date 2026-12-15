@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { getParkingSpots } from "@/src/lib/api/parkings";
+import { test } from "../setup/db-test-utils";
 
 test("loads map page", async ({ page }) => {
   await page.goto("/en/map");
@@ -24,11 +24,13 @@ test("loads map page", async ({ page }) => {
   ).toBeVisible({ timeout: 15000 });
 });
 
-test("opens and closes a shared parking spot link", async ({ page }) => {
-  const [spot] = await getParkingSpots();
+test("opens and closes a shared parking spot link", async ({
+  page,
+  motorcycleSpot,
+}) => {
   const drawer = page.getByRole("dialog");
 
-  await page.goto(`/en/map?spotId=${spot.id}`);
+  await page.goto(`/en/map?spotId=${motorcycleSpot}`);
   await expect(drawer.getByText("Motorcycle parking")).toBeVisible({
     timeout: 15000,
   });

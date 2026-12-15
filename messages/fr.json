@@ -66,7 +66,10 @@
       "contribute": "Contribuer",
       "contributeSuccess": "Contribution partagée!",
       "banSuccess": "Succès!",
-      "deleteSuccess": "Succès!",
+      "deleteSuccess": "Contribution supprimée!",
+      "deleteError": "Impossible de supprimer la contribution. Veuillez réessayer.",
+      "banError": "Impossible de bannir l'utilisateur. Veuillez réessayer.",
+      "anonymous": "Anonyme",
       "photo": "Photo",
       "tapToUpload": "Appuyer pour ajouter une photo (optionnel)",
       "howFull": "Taux d'occupation?",
@@ -121,7 +124,8 @@
     "signIn": {
       "button": "Se connecter",
       "description": "Connectez-vous pour contribuer à la communauté et partager des mises à jour sur les stationnements!"
-    }
+    },
+    "signOut": "Se déconnecter"
   },
   "Favourites": {
     "title": "Favoris",
