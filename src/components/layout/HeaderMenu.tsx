@@ -33,7 +33,7 @@ import { LocaleSwitch } from "@/src/i18n/LocaleSwitch";
 import { signOut, useSession } from "@/src/lib/auth-client";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
-import { useStore } from "@/src/lib/zustand/store";
+import { openSpot } from "@/src/lib/hooks/useSelectedSpotId";
 import { cn } from "@/src/lib/utils";
 
 const UserSkeleton = () => {
@@ -73,7 +73,6 @@ export function HeaderMenu() {
 
   const { favourites, isLoading: isLoadingFavourites } = useFavourites();
   const { navigationApp } = useUserSettings();
-  const { setFlyToParkingSpotId } = useStore();
 
   const clearLongPressTimers = () => {
     if (longPressActivationRef.current) {
@@ -139,10 +138,11 @@ export function HeaderMenu() {
   };
 
   const flyToParkingSpot = (parkingId: number) => {
-    if (!pathname.endsWith("/map")) {
-      router.push("/map");
+    if (pathname.endsWith("/map")) {
+      openSpot(parkingId);
+    } else {
+      router.push({ pathname: "/map", query: { spotId: parkingId } });
     }
-    setFlyToParkingSpotId(parkingId);
     closeMenu();
   };
 
