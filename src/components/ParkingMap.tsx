@@ -50,6 +50,8 @@ export function ParkingMap({ parkings }: Props) {
     [parkings, selectedSpotId],
   );
   const [linkedSpot] = useState(selectedSpot);
+  // Spots opened from the URL wait for the fly-to; marker clicks open at once.
+  const [revealedSpotId, setRevealedSpotId] = useState<number | null>(null);
 
   useEffect(() => {
     if (linkedSpot) {
@@ -65,12 +67,18 @@ export function ParkingMap({ parkings }: Props) {
     const isMobile = window.matchMedia("(max-width: 768px)").matches;
     const drawerWidth = Math.min(clientWidth * 0.75, 384);
 
+    const reveal = () => setRevealedSpotId(selectedSpot.id);
+    map.once("moveend", reveal);
     map.flyTo({
       center: [selectedSpot.longitude, selectedSpot.latitude],
       zoom: Math.max(map.getZoom(), 15),
       offset: isMobile ? [0, -clientHeight / 4] : [-drawerWidth / 2, 0],
       duration: 1000,
     });
+
+    return () => {
+      map.off("moveend", reveal);
+    };
   }, [mapLoaded, selectedSpot]);
 
   return (
@@ -121,6 +129,7 @@ export function ParkingMap({ parkings }: Props) {
                 )}
                 onClick={() => {
                   posthog.capture("parking_spot_opened", { id: parking.id });
+                  setRevealedSpotId(parking.id);
                   openSpot(parking.id);
                 }}
               >
@@ -149,7 +158,15 @@ export function ParkingMap({ parkings }: Props) {
           </Marker>
         )}
       </Map>
-      <ParkingSpotDrawer parking={selectedSpot} onClose={closeSpot} />
+      <ParkingSpotDrawer
+        parking={
+          selectedSpot?.id === revealedSpotId ? selectedSpot : undefined
+        }
+        onClose={() => {
+          setRevealedSpotId(null);
+          closeSpot();
+        }}
+      />
     </div>
   );
 }
