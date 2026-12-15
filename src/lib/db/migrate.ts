@@ -1,13 +1,9 @@
-import { Pool } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
-import { migrate } from "drizzle-orm/neon-serverless/migrator";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-// The neon-http migrator isn't transactional.
-const pool = new Pool({ connectionString: process.env.NEON_CONNECTION_STRING });
+const db = drizzle(process.env.NEON_CONNECTION_STRING!);
 
-await migrate(drizzle(pool), {
-  migrationsFolder: "src/lib/db/migrations",
-});
-await pool.end();
+await migrate(db, { migrationsFolder: "src/lib/db/migrations" });
+await db.$client.end();
 
 console.log("Database migrations are up to date");
