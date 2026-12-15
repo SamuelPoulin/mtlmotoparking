@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "bun --env-file=.env.local x pglite-server --db=.pglite --port=0 --max-connections=20 --include-database-url --exit-after-run --run 'bun run db:migrate && next dev'",
     "build": "next build",
     "start": "next start",
     "db:migrate": "bun src/lib/db/migrate.ts",
@@ -55,6 +55,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/lodash.debounce": "^4.0.9",

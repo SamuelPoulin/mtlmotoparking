@@ -7,7 +7,6 @@ import {
   USER_EMAIL,
   USER_STORAGE_STATE,
   ensureAuthDirAndResetStates,
-  deleteUserByEmail,
   testAuth,
 } from "./auth-test-utils";
 
@@ -20,17 +19,13 @@ setup.beforeAll(async () => {
   testUtils = ctx.test;
 });
 
-async function createFreshUser(
-  attrs: Parameters<TestHelpers["createUser"]>[0] & { email: string }
-) {
-  await deleteUserByEmail(attrs.email);
-
+async function createUser(attrs: Parameters<TestHelpers["createUser"]>[0]) {
   const user = testUtils.createUser(attrs);
   return testUtils.saveUser(user);
 }
 
 setup("create admin auth state", async ({ context }) => {
-  const adminUser = await createFreshUser({
+  const adminUser = await createUser({
     email: ADMIN_EMAIL,
     name: "E2E Admin",
     emailVerified: true,
@@ -46,7 +41,7 @@ setup("create admin auth state", async ({ context }) => {
 });
 
 setup("create user auth state", async ({ context }) => {
-  const regularUser = await createFreshUser({
+  const regularUser = await createUser({
     email: USER_EMAIL,
     name: "E2E User",
     emailVerified: true,

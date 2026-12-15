@@ -8,6 +8,6 @@ export default defineConfig({
   out: "./src/lib/db/migrations",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.NEON_CONNECTION_STRING!,
+    url: process.env.DATABASE_URL!,
   },
 });
