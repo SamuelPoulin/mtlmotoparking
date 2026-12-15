@@ -68,27 +68,27 @@ export async function verifyContributionAssetOwnership({
 }
 
 export function generateSignature(uploadPreset: string, userId: string) {
-  const timestamp = Math.round(Date.now() / 1000);
-  const folder = `${CONTRIBUTION_UPLOAD_ROOT}/${userId}`;
-  const context = `owner_user_id=${userId}`;
+  const signedParams = {
+    timestamp: Math.round(Date.now() / 1000),
+    upload_preset: uploadPreset,
+    folder: `${CONTRIBUTION_UPLOAD_ROOT}/${userId}`,
+    context: `owner_user_id=${userId}`,
+    allowed_formats: "jpg,png,webp,heic,heif,avif",
+    // Incoming transformation: originals are downscaled before being stored.
+    transformation: "c_limit,w_2048,h_2048",
+  };
 
   const signature = cloudinary.utils.api_sign_request(
-    {
-      timestamp,
-      upload_preset: uploadPreset,
-      folder,
-      context,
-    },
+    signedParams,
     process.env.CLOUDINARY_API_SECRET as string,
   );
 
   return {
-    signature,
-    timestamp,
-    apiKey: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-    cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-    uploadPreset,
-    folder,
-    context,
+    cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME as string,
+    params: {
+      ...signedParams,
+      signature,
+      api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY as string,
+    },
   };
 }

@@ -7,9 +7,15 @@ import {
 
 export const DESCRIPTION_MAX_LENGTH = 280;
 
+const locationIdSchema = z.coerce.number().int().positive();
+
+export const contributionUploadSchema = z.object({
+  location_id: locationIdSchema,
+});
+
 export const createContributionSchema = z
   .object({
-    location_id: z.coerce.number().int().positive(),
+    location_id: locationIdSchema,
     cloudinary_public_id: z
       .string()
       .min(1)

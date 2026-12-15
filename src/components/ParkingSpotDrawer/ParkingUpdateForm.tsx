@@ -17,13 +17,8 @@ import { cn } from "@/src/lib/utils";
 import { useStore } from "@/src/lib/zustand/store";
 
 type CloudinarySignature = {
-  signature: string;
-  timestamp: number;
-  apiKey: string;
   cloudName: string;
-  uploadPreset: string;
-  folder: string;
-  context: string;
+  params: Record<string, string | number>;
 };
 
 type Props = {
@@ -62,41 +57,40 @@ export function ParkingUpdateForm({ parkingId }: Props) {
   const canContribute = canContributeData?.canContribute ?? true;
   const canAddPhoto = canContributeData?.canAddPhoto ?? true;
 
-  const { data: cloudinaryParams } = useQuery<CloudinarySignature>({
-    queryKey: ["cloudinary-signature"],
-    queryFn: async () => {
-      const res = await fetch("/api/sign-cloudinary-params", {
-        method: "POST",
-      });
-      if (!res.ok) throw new Error("Failed to get signature");
-      return res.json();
-    },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-  });
+  const toContributionError = async (res: Response) => {
+    const { error } = await res.json().catch(() => ({ error: null }));
+    if (error === "photo_limit") return new Error(t("photoLimitReached"));
+    if (error === "spot_limit") return new Error(t("spotLimitReached"));
+    if (error === "off_season") return new Error(t("offSeason.closed"));
+    return new Error(t("submitError"));
+  };
 
   const uploadToCloudinary = useMutation({
     mutationFn: async (file: File) => {
-      if (!cloudinaryParams) throw new Error("No signature available");
+      const signatureRes = await fetch("/api/sign-cloudinary-params", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ location_id: parkingId }),
+      });
+      if (!signatureRes.ok) throw await toContributionError(signatureRes);
+      const { cloudName, params }: CloudinarySignature =
+        await signatureRes.json();
 
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("api_key", cloudinaryParams.apiKey);
-      formData.append("timestamp", String(cloudinaryParams.timestamp));
-      formData.append("signature", cloudinaryParams.signature);
-      formData.append("upload_preset", cloudinaryParams.uploadPreset);
-      formData.append("folder", cloudinaryParams.folder);
-      formData.append("context", cloudinaryParams.context);
+      for (const [key, value] of Object.entries(params)) {
+        formData.append(key, String(value));
+      }
 
       const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${cloudinaryParams.cloudName}/image/upload`,
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
         {
           method: "POST",
           body: formData,
         },
       );
 
-      if (!res.ok) throw new Error("Upload failed");
+      if (!res.ok) throw new Error(t("submitError"));
       return res.json();
     },
   });
@@ -120,13 +114,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         }),
       });
 
-      if (!res.ok) {
-        const { error } = await res.json();
-        if (error === "photo_limit") throw new Error(t("photoLimitReached"));
-        if (error === "spot_limit") throw new Error(t("spotLimitReached"));
-        if (error === "off_season") throw new Error(t("offSeason.closed"));
-        throw new Error(t("submitError"));
-      }
+      if (!res.ok) throw await toContributionError(res);
 
       return res.json();
     },
@@ -169,6 +157,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
 
   const handleSubmit = async () => {
     if (fullness === null || !canContribute) return;
+    uploadToCloudinary.reset();
 
     const uploadResult = selectedFile
       ? await uploadToCloudinary.mutateAsync(selectedFile)
@@ -184,6 +173,7 @@ export function ParkingUpdateForm({ parkingId }: Props) {
 
   const isSubmitting =
     uploadToCloudinary.isPending || submitContribution.isPending;
+  const submitError = uploadToCloudinary.error ?? submitContribution.error;
 
   return (
     <div className="flex flex-col gap-4">
@@ -269,9 +259,9 @@ export function ParkingUpdateForm({ parkingId }: Props) {
         />
       </div>
 
-      {submitContribution.isError && (
+      {submitError && (
         <p className="text-sm text-destructive">
-          {submitContribution.error?.message || t("submitError")}
+          {submitError.message || t("submitError")}
         </p>
       )}
 

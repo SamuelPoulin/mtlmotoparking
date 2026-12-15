@@ -18,3 +18,9 @@ test("loads map page", async ({ page }) => {
     timeout: 15000,
   });
 });
+
+test("upload signature requires a spot", async ({ request }) => {
+  const res = await request.post("/api/sign-cloudinary-params");
+
+  expect(res.status()).toBe(400);
+});

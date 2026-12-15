@@ -21,3 +21,11 @@ test("loads map page", async ({ page }) => {
     ),
   ).toBeVisible({ timeout: 15000 });
 });
+
+test("cannot request an upload signature", async ({ request }) => {
+  const res = await request.post("/api/sign-cloudinary-params", {
+    data: { location_id: 1 },
+  });
+
+  expect(res.status()).toBe(401);
+});
