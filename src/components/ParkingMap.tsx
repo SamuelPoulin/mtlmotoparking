@@ -1,6 +1,6 @@
 "use client";
 
-import { Pin } from "lucide-react";
+import { Motorbike, Pin } from "lucide-react";
 import { useTheme } from "next-themes";
 import posthog from "posthog-js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,16 +11,22 @@ import {
   type MapRef,
 } from "react-map-gl/maplibre";
 
+import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import { ParkingSpotDrawer } from "@/src/components/ParkingSpotDrawer/ParkingSpotDrawer";
 import { SearchAddressButton } from "@/src/components/SearchAddressButton";
 import { WinterMap } from "@/src/components/WinterMap";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
-import { isReservedOn } from "@/src/lib/parking-signs";
-import { useStore } from "@/src/lib/zustand/store";
 import { useLatestFullness } from "@/src/lib/hooks/useLatestFullness";
+import {
+  closeSpot,
+  openSpot,
+  useSelectedSpotId,
+} from "@/src/lib/hooks/useSelectedSpotId";
+import { isReservedOn } from "@/src/lib/parking-signs";
+import { cn } from "@/src/lib/utils";
+import { useStore } from "@/src/lib/zustand/store";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useSearchParams } from "next/navigation";
 
 export type MarkerCoordinates = {
   latitude: number;
@@ -35,74 +41,45 @@ export function ParkingMap({ parkings }: Props) {
   const mapRef = useRef<MapRef>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const { resolvedTheme } = useTheme();
-  const searchParams = useSearchParams();
-  const { setLaunchParkingSpotId } = useStore();
   const latestFullness = useLatestFullness();
+  const addressCoordinates = useStore((state) => state.addressCoordinates);
+  const selectedSpotId = useSelectedSpotId();
 
-  const searchParkingId = Number(searchParams.get("spotId"));
-
-  const searchParking = useMemo(() => {
-    if (!searchParkingId) return null;
-
-    return parkings.find((p) => p.id === searchParkingId);
-  }, [searchParkingId, parkings]);
-
-  const { addressCoordinates, flyToParkingSpotId, setFlyToParkingSpotId } =
-    useStore();
+  const selectedSpot = useMemo(
+    () => parkings.find((parking) => parking.id === selectedSpotId),
+    [parkings, selectedSpotId],
+  );
+  const [linkedSpot] = useState(selectedSpot);
 
   useEffect(() => {
-    if (!mapLoaded || !flyToParkingSpotId) {
-      return;
+    if (linkedSpot) {
+      posthog.capture("parking_spot_link_opened", { parking: linkedSpot });
     }
+  }, [linkedSpot]);
 
-    const favouriteParking = parkings.find(
-      (parking) => parking.id === flyToParkingSpotId,
-    );
-
-    if (!favouriteParking) {
-      return;
-    }
-
-    mapRef.current?.flyTo({
-      center: [favouriteParking.longitude, favouriteParking.latitude],
-      zoom: 15,
-      duration: 1000,
-    });
-
-    setLaunchParkingSpotId(favouriteParking.id);
-    setFlyToParkingSpotId(null);
-  }, [
-    mapLoaded,
-    flyToParkingSpotId,
-    parkings,
-    setLaunchParkingSpotId,
-    setFlyToParkingSpotId,
-  ]);
   useEffect(() => {
-    if (!mapLoaded || !searchParking) {
-      return;
-    }
+    const map = mapRef.current;
+    if (!mapLoaded || !map || !selectedSpot) return;
 
-    posthog.capture("parking_spot_link_opened", {
-      parking: searchParking,
-    });
+    const { clientWidth, clientHeight } = map.getContainer();
+    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+    const drawerWidth = Math.min(clientWidth * 0.75, 384);
 
-    mapRef.current?.flyTo({
-      center: [searchParking.longitude, searchParking.latitude],
-      zoom: 15,
+    map.flyTo({
+      center: [selectedSpot.longitude, selectedSpot.latitude],
+      zoom: Math.max(map.getZoom(), 15),
+      offset: isMobile ? [0, -clientHeight / 4] : [-drawerWidth / 2, 0],
       duration: 1000,
     });
-
-    setLaunchParkingSpotId(searchParking.id);
-  }, [setLaunchParkingSpotId, mapLoaded, searchParking]);
+  }, [mapLoaded, selectedSpot]);
 
   return (
-    <div className="flex-1">
-      <div className="absolute flex justify-center w-screen z-10">
+    <div className="relative flex-1 min-h-0">
+      <div className="absolute left-1/2 z-10 -translate-x-1/2">
         <SearchAddressButton mapRef={mapRef} />
       </div>
       <Map
-        style={{ height: "100%" }}
+        style={{ position: "absolute", inset: 0 }}
         ref={mapRef}
         initialViewState={{
           latitude: 45.5019,
@@ -125,13 +102,41 @@ export function ParkingMap({ parkings }: Props) {
         {parkings.some(
           (parking) => !isReservedOn(parking.rpa_codes, new Date()),
         ) && <WinterMap />}
-        {parkings.map((parking) => (
-          <ParkingSpotDrawer
-            key={parking.id}
-            parking={parking}
-            latestFullness={latestFullness.get(parking.id)}
-          />
-        ))}
+        {parkings.map((parking) => {
+          const fullness = latestFullness.get(parking.id)?.fullness;
+
+          return (
+            <Marker
+              key={parking.id}
+              latitude={parking.latitude}
+              longitude={parking.longitude}
+              anchor="bottom"
+            >
+              <button
+                type="button"
+                className={cn(
+                  "relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md hover:bg-accent hover:text-accent-foreground",
+                  parking.id === selectedSpot?.id && "marker-pulse",
+                  !isReservedOn(parking.rpa_codes, new Date()) && "opacity-60",
+                )}
+                onClick={() => {
+                  posthog.capture("parking_spot_opened", { id: parking.id });
+                  openSpot(parking.id);
+                }}
+              >
+                <Motorbike className="h-4 w-4 text-foreground" />
+                {fullness && (
+                  <FullnessRing
+                    fullness={fullness}
+                    size={42}
+                    strokeWidth={3.5}
+                    className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2"
+                  />
+                )}
+              </button>
+            </Marker>
+          );
+        })}
         {addressCoordinates && (
           <Marker
             latitude={addressCoordinates.latitude}
@@ -144,6 +149,7 @@ export function ParkingMap({ parkings }: Props) {
           </Marker>
         )}
       </Map>
+      <ParkingSpotDrawer parking={selectedSpot} onClose={closeSpot} />
     </div>
   );
 }
