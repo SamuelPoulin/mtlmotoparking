@@ -5,29 +5,41 @@ import { db } from "@/src/lib/db/drizzle";
 import {
   locations,
   parking_spot_contributions,
+  parkings,
   user,
 } from "@/src/lib/db/schema";
 
-// Gives each test its own spots. Deleting them cascades to their contributions.
-export const test = base.extend<{ spots: number[] }>({
+// Each test gets its own rows. Deleting a location cascades to its contributions.
+export const test = base.extend<{ spots: number[]; motorcycleSpot: number }>({
   spots: async ({}, provide) => {
-    const rows = await db
-      .insert(locations)
-      .values(
-        Array.from({ length: 6 }, () => ({
-          latitude: Math.random(),
-          longitude: Math.random(),
-          address: "E2E test spot",
-        })),
-      )
-      .returning({ id: locations.id });
-    const ids = rows.map((row) => row.id);
-
+    const ids = await insertLocations(6);
     await provide(ids);
-
     await db.delete(locations).where(inArray(locations.id, ids));
   },
+  motorcycleSpot: async ({}, provide) => {
+    const [id] = await insertLocations(1);
+    await db
+      .insert(parkings)
+      .values({ location_id: id, rpa_code: "R-MO", rep_description: "Réel" });
+    await provide(id);
+    await db.delete(parkings).where(eq(parkings.location_id, id));
+    await db.delete(locations).where(eq(locations.id, id));
+  },
 });
+
+async function insertLocations(count: number) {
+  const rows = await db
+    .insert(locations)
+    .values(
+      Array.from({ length: count }, () => ({
+        latitude: Math.random(),
+        longitude: Math.random(),
+        address: "E2E test spot",
+      })),
+    )
+    .returning({ id: locations.id });
+  return rows.map((row) => row.id);
+}
 
 export function rate(
   request: APIRequestContext,

@@ -7,7 +7,7 @@ import {
   deleteContributionsByEmail,
   rate,
   test,
-} from "../setup/contribution-test-utils";
+} from "../setup/db-test-utils";
 
 // The hourly spot limit is per user, so these tests can't overlap.
 test.describe.configure({ mode: "serial" });

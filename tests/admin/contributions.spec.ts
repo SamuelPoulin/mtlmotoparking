@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { rate, test } from "../setup/contribution-test-utils";
+import { rate, test } from "../setup/db-test-utils";
 
 test("re-rating a spot within 2 hours updates the previous rating", async ({
   request,
