@@ -124,7 +124,9 @@ export function ParkingMap({ parkings }: Props) {
                 type="button"
                 className={cn(
                   "relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md hover:bg-accent hover:text-accent-foreground",
-                  parking.id === selectedSpot?.id && "marker-pulse",
+                  parking.id === selectedSpot?.id &&
+                    parking.id !== revealedSpotId &&
+                    "marker-pulse",
                   !isReservedOn(parking.rpa_codes, new Date()) && "opacity-60",
                 )}
                 onClick={() => {
