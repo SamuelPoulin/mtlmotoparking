@@ -23,10 +23,8 @@ const THEME_COLORS: Record<
   dark: { background: "#0a0a0a", border: "#ffffff1a", foreground: "#fafafa" },
 };
 
-// Tailwind's *-500 colours used by FullnessRing, for levels 1 to 5.
 const RING_COLORS = ["#00c950", "#00bc7d", "#f0b100", "#ff6900", "#fb2c36"];
 
-// lucide's Motorbike icon (24x24 viewBox).
 const MOTORBIKE_PATH =
   "m18 14-1-3 M3 9l6 2a2 2 0 0 1 2-2h2a2 2 0 0 1 1.99 1.81 M8 17h3a1 1 0 0 0 1-1 6 6 0 0 1 6-6 1 1 0 0 0 1-1v-.75A5 5 0 0 0 17 5 M22 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M8 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0";
 
@@ -40,8 +38,6 @@ const imageId = (theme: Theme, level: number) =>
   `parking-spot-${theme}-${level}`;
 const IMAGE_ID_PATTERN = /^parking-spot-(light|dark)-([0-5])$/;
 
-// Draws the same marker as the old DOM button: a round motorbike button with
-// an optional fullness ring (level 0 means no recent report).
 function drawMarker(theme: Theme, level: number) {
   const pixelRatio = Math.max(2, Math.ceil(window.devicePixelRatio));
   const canvas = document.createElement("canvas");
@@ -127,8 +123,7 @@ export function ParkingSpotsLayer({
 }: Props) {
   const { current: map } = useMap();
 
-  // Images are drawn on demand, which also restores them after the style
-  // reloads (e.g. on theme change).
+  // Drawn on demand so images come back after a theme change reloads the style.
   useEffect(() => {
     const instance = map?.getMap();
     if (!instance) return;
@@ -196,7 +191,6 @@ export function ParkingSpotsLayer({
         type="symbol"
         layout={{
           "icon-image": ["get", "icon"],
-          // Matches the old bottom-anchored marker: the button sits above the point.
           "icon-offset": [0, -BUTTON_RADIUS],
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,

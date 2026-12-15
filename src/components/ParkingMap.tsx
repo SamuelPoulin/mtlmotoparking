@@ -68,7 +68,6 @@ export function ParkingMap({ parkings }: Props) {
     const map = mapRef.current;
     if (!mapLoaded || !map || !selectedSpot) return;
 
-    // Centre the spot in the part of the map the drawer leaves visible.
     const { clientWidth, clientHeight } = map.getContainer();
     const isMobile = window.matchMedia("(max-width: 768px)").matches;
     const drawerWidth = Math.min(clientWidth * 0.75, 384);

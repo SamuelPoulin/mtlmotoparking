@@ -2,9 +2,6 @@ import { useSearchParams } from "next/navigation";
 
 const SPOT_PARAM = "spotId";
 
-// `?spotId` is the single source of truth for the open spot. In-map changes go
-// through the History API, which Next.js syncs with `useSearchParams` without
-// refetching the page from the server.
 export function useSelectedSpotId() {
   return Number(useSearchParams().get(SPOT_PARAM)) || null;
 }
@@ -19,8 +16,7 @@ function urlWithSpot(spotId: number | null) {
   return url;
 }
 
-// Entries pushed here are flagged so closing can go back to the entry without
-// the spot. Shared links aren't flagged, so closing them doesn't leave the site.
+// Shared links aren't flagged, so closing one can't go back off the site.
 const openedInApp = () => window.history.state?.spotOpenedInApp === true;
 
 export function openSpot(spotId: number) {

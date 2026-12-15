@@ -31,7 +31,6 @@ export function ParkingSpotDrawer({ parking, onClose }: Props) {
     SNAP_POINTS[0],
   );
 
-  // Keep the last spot rendered while the drawer animates closed.
   const [shownParking, setShownParking] = useState(parking);
   if (parking && parking !== shownParking) {
     setShownParking(parking);
