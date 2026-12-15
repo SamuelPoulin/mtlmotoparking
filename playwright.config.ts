@@ -7,6 +7,7 @@ loadEnvConfig(projectDir);
 export default defineConfig({
   testDir: "./tests",
   outputDir: "./tests/test-results",
+  globalTeardown: "./tests/setup/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -22,6 +23,23 @@ export default defineConfig({
   },
 
   projects: [
+    {
+      name: "setup",
+      testDir: "tests/setup",
+      testMatch: /.*\.setup\.ts/,
+    },
+    {
+      name: "admin",
+      testDir: "tests/admin",
+      use: { storageState: "tests/.auth/admin.json" },
+      dependencies: ["setup"],
+    },
+    {
+      name: "user",
+      testDir: "tests/user",
+      use: { storageState: "tests/.auth/user.json" },
+      dependencies: ["setup"],
+    },
     {
       name: "guest",
       testDir: "tests/guest",
