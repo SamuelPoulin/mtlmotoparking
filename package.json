@@ -8,6 +8,7 @@
     "start": "next start",
     "db:migrate": "bun src/lib/db/migrate.ts",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "playwright test"
   },
   "dependencies": {
