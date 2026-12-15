@@ -1,6 +1,6 @@
 "use client";
 
-import { Pin } from "lucide-react";
+import { Motorbike, Pin } from "lucide-react";
 import { useTheme } from "next-themes";
 import posthog from "posthog-js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -8,15 +8,11 @@ import {
   GeolocateControl,
   Map,
   Marker,
-  type MapLayerMouseEvent,
   type MapRef,
 } from "react-map-gl/maplibre";
 
+import { FullnessRing } from "@/src/components/ParkingSpotDrawer/FullnessRing";
 import { ParkingSpotDrawer } from "@/src/components/ParkingSpotDrawer/ParkingSpotDrawer";
-import {
-  PARKING_SPOTS_LAYER_ID,
-  ParkingSpotsLayer,
-} from "@/src/components/ParkingSpotsLayer";
 import { SearchAddressButton } from "@/src/components/SearchAddressButton";
 import { WinterMap } from "@/src/components/WinterMap";
 import type { ParkingSpot } from "@/src/lib/api/parkings";
@@ -27,6 +23,7 @@ import {
   useSelectedSpotId,
 } from "@/src/lib/hooks/useSelectedSpotId";
 import { isReservedOn } from "@/src/lib/parking-signs";
+import { cn } from "@/src/lib/utils";
 import { useStore } from "@/src/lib/zustand/store";
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -40,14 +37,10 @@ type Props = {
   parkings: ParkingSpot[];
 };
 
-const INTERACTIVE_LAYER_IDS = [PARKING_SPOTS_LAYER_ID];
-
 export function ParkingMap({ parkings }: Props) {
   const mapRef = useRef<MapRef>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [hoveringSpot, setHoveringSpot] = useState(false);
   const { resolvedTheme } = useTheme();
-  const theme = resolvedTheme === "dark" ? "dark" : "light";
   const latestFullness = useLatestFullness();
   const addressCoordinates = useStore((state) => state.addressCoordinates);
   const selectedSpotId = useSelectedSpotId();
@@ -80,14 +73,6 @@ export function ParkingMap({ parkings }: Props) {
     });
   }, [mapLoaded, selectedSpot]);
 
-  const handleClick = (event: MapLayerMouseEvent) => {
-    const id = event.features?.[0]?.properties?.id;
-    if (typeof id !== "number") return;
-
-    posthog.capture("parking_spot_opened", { id });
-    openSpot(id);
-  };
-
   return (
     <div className="relative flex-1 min-h-0">
       <div className="absolute left-1/2 z-10 -translate-x-1/2">
@@ -102,7 +87,7 @@ export function ParkingMap({ parkings }: Props) {
           zoom: 14,
         }}
         mapStyle={
-          theme === "dark"
+          resolvedTheme === "dark"
             ? "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
             : "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
         }
@@ -111,23 +96,47 @@ export function ParkingMap({ parkings }: Props) {
           customAttribution:
             '<a href="https://donnees.montreal.ca">Ville de Montréal</a> | <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
         }}
-        interactiveLayerIds={INTERACTIVE_LAYER_IDS}
-        cursor={hoveringSpot ? "pointer" : undefined}
-        onMouseEnter={() => setHoveringSpot(true)}
-        onMouseLeave={() => setHoveringSpot(false)}
-        onClick={handleClick}
         onLoad={() => setMapLoaded(true)}
       >
         <GeolocateControl position="bottom-right" />
         {parkings.some(
           (parking) => !isReservedOn(parking.rpa_codes, new Date()),
         ) && <WinterMap />}
-        <ParkingSpotsLayer
-          parkings={parkings}
-          latestFullness={latestFullness}
-          selectedSpotId={selectedSpot?.id ?? null}
-          theme={theme}
-        />
+        {parkings.map((parking) => {
+          const fullness = latestFullness.get(parking.id)?.fullness;
+
+          return (
+            <Marker
+              key={parking.id}
+              latitude={parking.latitude}
+              longitude={parking.longitude}
+              anchor="bottom"
+            >
+              <button
+                type="button"
+                className={cn(
+                  "relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md hover:bg-accent hover:text-accent-foreground",
+                  parking.id === selectedSpot?.id && "marker-pulse",
+                  !isReservedOn(parking.rpa_codes, new Date()) && "opacity-60",
+                )}
+                onClick={() => {
+                  posthog.capture("parking_spot_opened", { id: parking.id });
+                  openSpot(parking.id);
+                }}
+              >
+                <Motorbike className="h-4 w-4 text-foreground" />
+                {fullness && (
+                  <FullnessRing
+                    fullness={fullness}
+                    size={42}
+                    strokeWidth={3.5}
+                    className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2"
+                  />
+                )}
+              </button>
+            </Marker>
+          );
+        })}
         {addressCoordinates && (
           <Marker
             latitude={addressCoordinates.latitude}
