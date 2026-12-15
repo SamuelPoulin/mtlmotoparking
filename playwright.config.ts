@@ -4,10 +4,16 @@ import { loadEnvConfig } from "@next/env";
 const projectDir = process.cwd();
 loadEnvConfig(projectDir);
 
+const port = Number(process.env.PORT ?? 3000);
+const dbPort = port + 1;
+const baseURL = `http://localhost:${port}`;
+
+// Tests always run against a throwaway in-memory PGlite database.
+process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`;
+
 export default defineConfig({
   testDir: "./tests",
   outputDir: "./tests/test-results",
-  globalTeardown: "./tests/setup/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -19,7 +25,7 @@ export default defineConfig({
   ],
   use: {
     trace: "on-first-retry",
-    baseURL: "http://localhost:3000",
+    baseURL,
   },
 
   projects: [
@@ -50,9 +56,14 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    command: "bun run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: `bun x pglite-server --port=${dbPort} --max-connections=20`,
+      port: dbPort,
+    },
+    {
+      command: `bun run db:migrate && bun x next dev --port ${port}`,
+      url: baseURL,
+    },
+  ],
 });

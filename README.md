@@ -24,19 +24,21 @@ Montreal has open data for motorcycle parking, but it is not always easy to use 
 Prerequisites:
 
 - [Bun](https://bun.sh)
-- A PostgreSQL database (Neon is used in production)
+- [Node.js](https://nodejs.org) (Next.js runs on Node)
 - Mapbox token
 - OAuth credentials (Google/Facebook) for auth flows
 
 Setup:
 
 ```bash
-cp .env.template .env
+sed "s/^PORT=.*/PORT=$((RANDOM % 1000 + 3000))/" .env.template > .env.local
 bun install
 bun run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Then open the URL Next prints. The random `PORT` lets several checkouts run side by side.
+
+The app runs against [PGlite](https://pglite.dev), so no PostgreSQL install is needed. `bun run dev` keeps its data in `.pglite/`, while `bun run test` starts an empty in-memory database on `PORT + 1` each run.
 
 ## Data source
 
