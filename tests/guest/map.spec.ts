@@ -1,6 +1,25 @@
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+import { eq } from "drizzle-orm";
 
-import { test } from "../setup/db-test-utils";
+import { db } from "@/src/lib/db/drizzle";
+import { locations, parkings } from "@/src/lib/db/schema";
+
+const test = base.extend<{ spotId: number }>({
+  spotId: async ({}, provide) => {
+    const [{ id }] = await db
+      .insert(locations)
+      .values({ latitude: Math.random(), longitude: Math.random() })
+      .returning({ id: locations.id });
+    await db
+      .insert(parkings)
+      .values({ location_id: id, rpa_code: "R-MO", rep_description: "Réel" });
+
+    await provide(id);
+
+    await db.delete(parkings).where(eq(parkings.location_id, id));
+    await db.delete(locations).where(eq(locations.id, id));
+  },
+});
 
 test("loads map page", async ({ page }) => {
   await page.goto("/en/map");
@@ -26,11 +45,11 @@ test("loads map page", async ({ page }) => {
 
 test("opens and closes a shared parking spot link", async ({
   page,
-  motorcycleSpot,
+  spotId,
 }) => {
   const drawer = page.getByRole("dialog");
 
-  await page.goto(`/en/map?spotId=${motorcycleSpot}`);
+  await page.goto(`/en/map?spotId=${spotId}`);
   await expect(drawer.getByText("Motorcycle parking")).toBeVisible({
     timeout: 15000,
   });

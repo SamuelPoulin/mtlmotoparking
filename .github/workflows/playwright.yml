@@ -43,8 +43,6 @@ jobs:
       GOOGLE_CLIENT_SECRET: ci
       FACEBOOK_CLIENT_ID: ci
       FACEBOOK_CLIENT_SECRET: ci
-      E2E_ADMIN_EMAIL: e2e-admin@example.com
-      E2E_USER_EMAIL: e2e-user@example.com
       NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
