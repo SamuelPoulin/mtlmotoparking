@@ -6,12 +6,10 @@ import {
   getContributionWithUser,
   getContributionsForLocation,
   getUserFreshRatingWithoutPhoto,
-  getContributionLimits,
+  getContributionRejection,
   updateRating,
 } from "@/src/lib/api/contributions";
 import { verifyContributionAssetOwnership } from "@/src/lib/api/cloudinary";
-import { getSpotRpaCodes } from "@/src/lib/api/parkings";
-import { isContributionSeason } from "@/src/lib/parking-signs";
 import {
   createContributionSchema,
   DESCRIPTION_MAX_LENGTH,
@@ -41,8 +39,6 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const isAdmin = session?.user?.role === "admin";
 
   try {
     const body = await request.json();
@@ -98,23 +94,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!isAdmin) {
-      const rpaCodes = await getSpotRpaCodes(location_id);
-      if (!isContributionSeason(rpaCodes, new Date())) {
-        return NextResponse.json({ error: "off_season" }, { status: 403 });
-      }
-
-      const { canRate, canAddPhoto } = await getContributionLimits(
-        session.user.id,
-        location_id,
+    const rejection = await getContributionRejection(
+      session.user,
+      location_id,
+      { withPhoto: hasPhoto },
+    );
+    if (rejection) {
+      return NextResponse.json(
+        { error: rejection.error },
+        { status: rejection.status },
       );
-
-      if (!canRate) {
-        return NextResponse.json({ error: "spot_limit" }, { status: 429 });
-      }
-      if (hasPhoto && !canAddPhoto) {
-        return NextResponse.json({ error: "photo_limit" }, { status: 429 });
-      }
     }
 
     const previousRating = hasPhoto

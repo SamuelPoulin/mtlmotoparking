@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 
+import { getSpotRpaCodes } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import {
   parking_spot_contributions,
@@ -7,6 +8,7 @@ import {
   type NewParkingSpotContribution,
   type ParkingSpotContribution,
 } from "@/src/lib/db/schema";
+import { isContributionSeason } from "@/src/lib/parking-signs";
 
 const FRESHNESS_MS = 2 * 60 * 60 * 1000;
 const PHOTO_COOLDOWN_MS = 18 * 60 * 60 * 1000;
@@ -86,6 +88,40 @@ export async function getContributionLimits(
     ratedSpots.some((spot) => spot.locationId === locationId);
 
   return { canRate, canAddPhoto: canRate && photos.count === 0 };
+}
+
+export type ContributionRejection = {
+  error: "off_season" | "spot_limit" | "photo_limit";
+  status: 403 | 429;
+};
+
+export async function getContributionRejection(
+  contributor: { id: string; role?: string | null },
+  locationId: number,
+  { withPhoto }: { withPhoto: boolean },
+): Promise<ContributionRejection | null> {
+  if (contributor.role === "admin") {
+    return null;
+  }
+
+  const rpaCodes = await getSpotRpaCodes(locationId);
+  if (!isContributionSeason(rpaCodes, new Date())) {
+    return { error: "off_season", status: 403 };
+  }
+
+  const { canRate, canAddPhoto } = await getContributionLimits(
+    contributor.id,
+    locationId,
+  );
+
+  if (!canRate) {
+    return { error: "spot_limit", status: 429 };
+  }
+  if (withPhoto && !canAddPhoto) {
+    return { error: "photo_limit", status: 429 };
+  }
+
+  return null;
 }
 
 export async function getUserFreshRatingWithoutPhoto(
