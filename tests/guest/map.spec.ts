@@ -34,6 +34,7 @@ test("opens and closes a shared parking spot link", async ({
   await expect(drawer.getByText("Motorcycle parking")).toBeVisible({
     timeout: 15000,
   });
+  await expect(page.locator(".marker-pulse")).toHaveCount(0);
 
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
