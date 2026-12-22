@@ -10,6 +10,8 @@ import {
   type NewParkingSpotContribution,
 } from "@/src/lib/db/schema";
 
+import { testAuth } from "./auth-test-utils";
+
 // Each test gets its own rows. Deleting a location cascades to its contributions.
 export const test = base.extend<{ spots: number[]; motorcycleSpot: number }>({
   spots: async ({}, provide) => {
@@ -80,6 +82,11 @@ export function rate(
   return request.post("/api/contributions", {
     data: { location_id: locationId, fullness },
   });
+}
+
+export async function createContributor(name = "Throwaway User") {
+  const { test: helpers } = await testAuth.$context;
+  return helpers.saveUser(helpers.createUser({ name }));
 }
 
 async function getUserId(email: string) {

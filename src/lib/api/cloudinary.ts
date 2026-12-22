@@ -9,24 +9,22 @@ cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
   api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
+  // Otherwise rejected requests carry the API secret into our error logs.
+  hide_sensitive: true,
 });
 
-export async function deleteCloudinaryImages(
-  publicIds: string[],
-): Promise<void> {
-  if (publicIds.length === 0) {
-    return;
-  }
+export async function deleteUserPhotos(userId: string): Promise<void> {
+  let next_cursor: string | undefined;
+  do {
+    ({ next_cursor } = await cloudinary.api.delete_resources_by_prefix(
+      `${CONTRIBUTION_UPLOAD_ROOT}/${userId}/`,
+      { invalidate: true, next_cursor },
+    ));
+  } while (next_cursor);
+}
 
-  const allowedPublicIds = publicIds.filter(isContributionAssetPublicId);
-
-  if (allowedPublicIds.length === 0) {
-    return;
-  }
-
-  await Promise.all(
-    allowedPublicIds.map((publicId) => cloudinary.uploader.destroy(publicId)),
-  );
+export async function deleteContributionPhoto(publicId: string): Promise<void> {
+  await cloudinary.uploader.destroy(publicId, { invalidate: true });
 }
 
 export async function verifyContributionAssetOwnership({

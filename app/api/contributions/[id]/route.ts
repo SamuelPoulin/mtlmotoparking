@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
-import { deleteCloudinaryImages } from "@/src/lib/api/cloudinary";
+import { deleteContributionPhoto } from "@/src/lib/api/cloudinary";
 import { db } from "@/src/lib/db/drizzle";
 import { parking_spot_contributions } from "@/src/lib/db/schema";
 
@@ -51,7 +51,7 @@ export async function DELETE(
     }
 
     if (contribution.cloudinary_public_id) {
-      await deleteCloudinaryImages([contribution.cloudinary_public_id]);
+      await deleteContributionPhoto(contribution.cloudinary_public_id);
     }
 
     await db

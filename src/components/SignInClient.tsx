@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FaFacebookF, FaGoogle } from "react-icons/fa";
@@ -16,17 +16,31 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { Separator } from "@/src/components/ui/separator";
 import { Spinner } from "@/src/components/ui/spinner";
+import { getPathname } from "@/src/i18n/navigation";
 import { signIn, signOut, useSession } from "@/src/lib/auth-client";
+import { useSelectedSpotId } from "@/src/lib/hooks/useSelectedSpotId";
+import { useSignInHref } from "@/src/lib/hooks/useSignInHref";
 
 export function SignInClient() {
   const t = useTranslations();
+  const locale = useLocale();
+  const spotId = useSelectedSpotId();
+  const signInHref = useSignInHref();
+  const mapPath = getPathname({
+    href: { pathname: "/map", query: spotId ? { spotId } : {} },
+    locale,
+  });
   const { data: session, isPending, isRefetching } = useSession();
   const [isSigningIn, setIsSigningIn] = useState<string | null>(null);
 
   const handleSignIn = async (provider: string) => {
     setIsSigningIn(provider);
     try {
-      const result = await signIn.social({ provider });
+      const result = await signIn.social({
+        provider,
+        callbackURL: mapPath,
+        errorCallbackURL: getPathname({ href: signInHref, locale }),
+      });
 
       if (result?.error) {
         toast.error(t("SignInPage.socialError"));
@@ -45,9 +59,9 @@ export function SignInClient() {
 
   useEffect(() => {
     if (session) {
-      redirect("/");
+      redirect(mapPath);
     }
-  }, [session]);
+  }, [session, mapPath]);
 
   if (isPending || isRefetching) {
     return (

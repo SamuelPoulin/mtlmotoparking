@@ -34,6 +34,7 @@ import { signOut, useSession } from "@/src/lib/auth-client";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
 import { openSpot } from "@/src/lib/hooks/useSelectedSpotId";
+import { useSignInHref } from "@/src/lib/hooks/useSignInHref";
 import { cn } from "@/src/lib/utils";
 
 const UserSkeleton = () => {
@@ -53,6 +54,7 @@ export function HeaderMenu() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const signInHref = useSignInHref();
   const longPressActivationRef = useRef<NodeJS.Timeout | null>(null);
   const longPressActionRef = useRef<NodeJS.Timeout | null>(null);
   const longPressTriggeredRef = useRef(false);
@@ -245,7 +247,7 @@ export function HeaderMenu() {
                 className="w-full"
                 onClick={() => startSignInTransition(() => setOpen(false))}
               >
-                <Link href="/sign-in">
+                <Link href={signInHref}>
                   {isNavigatingToSignIn ? <Spinner /> : tMenu("signIn.button")}
                 </Link>
               </Button>

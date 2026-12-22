@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/src/lib/auth";
-import { deleteCloudinaryImages } from "@/src/lib/api/cloudinary";
-import { getCloudinaryPublicIdsByUser } from "@/src/lib/api/contributions";
+import { deleteUserPhotos } from "@/src/lib/api/cloudinary";
 import { db } from "@/src/lib/db/drizzle";
 import { parking_spot_contributions } from "@/src/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -36,16 +35,6 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const publicIds = await getCloudinaryPublicIdsByUser(targetUserId);
-
-    if (publicIds.length > 0) {
-      await deleteCloudinaryImages(publicIds);
-    }
-
-    await db
-      .delete(parking_spot_contributions)
-      .where(eq(parking_spot_contributions.user_id, targetUserId));
-
     await auth.api.banUser({
       body: {
         userId: targetUserId,
@@ -53,6 +42,12 @@ export async function POST(request: NextRequest) {
       },
       headers: request.headers,
     });
+
+    await deleteUserPhotos(targetUserId);
+
+    await db
+      .delete(parking_spot_contributions)
+      .where(eq(parking_spot_contributions.user_id, targetUserId));
 
     return NextResponse.json({ success: true });
   } catch (error) {
