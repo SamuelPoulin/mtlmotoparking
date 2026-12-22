@@ -2,6 +2,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { admin } from "better-auth/plugins";
 
+import { deleteUserPhotos } from "@/src/lib/api/cloudinary";
 import { db } from "@/src/lib/db/drizzle";
 import * as schema from "@/src/lib/db/schema";
 
@@ -12,9 +13,12 @@ export const authOptions = {
     schema,
   }),
   plugins: [admin()],
+  // Accounts are OAuth-only, so there is no password to re-confirm on an old session.
+  session: { freshAge: 0 },
   user: {
     deleteUser: {
       enabled: true,
+      beforeDelete: ({ id }) => deleteUserPhotos(id),
     },
   },
   socialProviders: {

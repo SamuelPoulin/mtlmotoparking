@@ -62,10 +62,10 @@ export function ContributionCard({
   const now = useNow();
   const fullnessLabel = t(fullnessLevel(contribution.fullness));
 
-  const firstName = contribution.user?.name?.split(" ")[0] || t("anonymous");
+  const firstName = contribution.user?.name || t("anonymous");
 
   const isAdmin = session?.data?.user?.role === "admin";
-  const isOwner = session?.data?.user?.id === contribution.user_id;
+  const isOwner = !!session?.data && contribution.isOwner;
 
   const handleDelete = async () => {
     setIsDeleting(true);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { count, desc, eq } from "drizzle-orm";
 
 import { auth } from "@/src/lib/auth";
+import { toViewerContribution } from "@/src/lib/api/contributions";
 import { db } from "@/src/lib/db/drizzle";
 import {
   locations,
@@ -17,11 +18,12 @@ export type ParkingSpotContributionWithLocation = {
   description: string | null;
   createdAt: Date;
   updatedAt: Date;
-  user_id: string;
+  user_id?: string;
+  isOwner: boolean;
   user: {
     id: string;
     email: string;
-    name: string;
+    name: string | null;
     image: string | null;
   } | null;
   location_id: number;
@@ -100,7 +102,9 @@ export async function GET(request: NextRequest) {
 
     const response: UserSettingsResponse = {
       navigationApp: userData?.navigationApp ?? null,
-      contributions,
+      contributions: contributions.map((c) =>
+        toViewerContribution(c, session.user),
+      ),
       total,
     };
 

@@ -10,6 +10,9 @@ import {
   testAuth,
 } from "./auth-test-utils";
 
+// beforeAll runs once per worker and would wipe the state another worker just saved.
+setup.describe.configure({ mode: "serial" });
+
 let testUtils: TestHelpers;
 
 setup.beforeAll(async () => {

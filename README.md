@@ -38,7 +38,7 @@ bun run dev
 
 Then open the URL Next prints. The random `PORT` lets several checkouts run side by side.
 
-The app runs against [PGlite](https://pglite.dev), so no PostgreSQL install is needed. `bun run dev` keeps its data in `.pglite/`, while `bun run test` starts an empty in-memory database on `PORT + 1` each run.
+The app runs against [PGlite](https://pglite.dev), so no PostgreSQL install is needed. `bun run dev` keeps its data in `.pglite/`, while `bun run test` starts an empty in-memory database on `PORT + 1` and a fake Cloudinary on `PORT + 2` each run.
 
 ## Data source
 

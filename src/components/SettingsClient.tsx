@@ -37,7 +37,7 @@ import {
   DialogTrigger,
 } from "@/src/components/ui/dialog";
 import { Spinner } from "@/src/components/ui/spinner";
-import { useSession } from "@/src/lib/auth-client";
+import { deleteUser, useSession } from "@/src/lib/auth-client";
 import type { UserSettingsResponse } from "@/app/api/user/settings/route";
 import {
   ContributionCard,
@@ -196,12 +196,10 @@ export default function SettingsClient() {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch("/api/user/delete", {
-        method: "DELETE",
-      });
+      const { error } = await deleteUser();
 
-      if (!response.ok) {
-        throw new Error("Failed to delete account");
+      if (error) {
+        throw error;
       }
 
       toast.success(t("deleteAccount.success"));
