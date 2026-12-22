@@ -83,8 +83,8 @@ export default async function PrivacyPolicyPage() {
             </li>
             <li>
               <strong>PostHog:</strong> For product analytics and usage
-              tracking, including your name and email address when you are
-              logged in.
+              tracking, linked to your account ID (not your name or email
+              address) when you are logged in.
             </li>
             <li>
               <strong>Mapbox:</strong> For rendering the interactive map and
