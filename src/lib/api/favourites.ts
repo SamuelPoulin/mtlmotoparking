@@ -1,9 +1,11 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
+import { isActiveMotorcycleSign } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import {
   locations,
   parking_favourites,
+  parkings,
   type NewParkingFavourite,
 } from "@/src/lib/db/schema";
 
@@ -14,6 +16,19 @@ export type FavouriteWithLocation = {
   longitude: number;
   createdAt: Date;
 };
+
+// Favourites are kept when the city removes a sign, in case it comes back.
+const listedFavourites = (userId: string) =>
+  and(
+    eq(parking_favourites.user_id, userId),
+    inArray(
+      parking_favourites.location_id,
+      db
+        .select({ id: parkings.location_id })
+        .from(parkings)
+        .where(isActiveMotorcycleSign),
+    ),
+  );
 
 export async function getUserFavourites(
   userId: string,
@@ -28,19 +43,14 @@ export async function getUserFavourites(
     })
     .from(parking_favourites)
     .innerJoin(locations, eq(parking_favourites.location_id, locations.id))
-    .where(eq(parking_favourites.user_id, userId))
+    .where(listedFavourites(userId))
     .orderBy(desc(parking_favourites.createdAt));
 }
 
 export async function getUserFavouriteCount(
   userId: string,
 ): Promise<number> {
-  const result = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(parking_favourites)
-    .where(eq(parking_favourites.user_id, userId));
-
-  return result[0]?.count ?? 0;
+  return db.$count(parking_favourites, listedFavourites(userId));
 }
 
 export async function getUserFavouriteForLocation(

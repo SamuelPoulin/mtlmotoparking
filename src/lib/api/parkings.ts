@@ -19,7 +19,8 @@ export async function getParkingSpots() {
       address: locations.address,
       rpa_codes: sql<string[]>`array_agg(distinct ${parkings.rpa_code})`,
       installed_on: sql<string | null>`min(${parkings.post_execution_date})`,
-      is_new: sql<boolean>`coalesce(min(${parkings.post_execution_date})::date > current_date - 90, false)`,
+      // Compared as ISO text because casting an invalid date throws.
+      is_new: sql<boolean>`coalesce(min(${parkings.post_execution_date}) > to_char(current_date - 90, 'YYYY-MM-DD'), false)`,
     })
     .from(locations)
     .innerJoin(
