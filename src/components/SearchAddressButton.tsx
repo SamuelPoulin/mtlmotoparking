@@ -93,9 +93,7 @@ export function SearchAddressButton({ mapRef }: Props) {
     const [lng, lat] = res.features[0].geometry.coordinates;
 
     posthog.capture("search_suggestion_clicked", {
-      suggestion,
-      latitude: lat,
-      longitude: lng,
+      feature_type: suggestion.feature_type,
     });
 
     setAddressCoordinates({ latitude: lat, longitude: lng });

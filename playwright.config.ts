@@ -11,6 +11,10 @@ const baseURL = `http://localhost:${port}`;
 // Tests always run against a throwaway in-memory PGlite database.
 process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`;
 
+// Tests never report to a real PostHog project. *.localhost resolves to loopback.
+process.env.NEXT_PUBLIC_POSTHOG_KEY = "test";
+process.env.NEXT_PUBLIC_POSTHOG_HOST = "http://posthog.localhost";
+
 export default defineConfig({
   testDir: "./tests",
   outputDir: "./tests/test-results",
