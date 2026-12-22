@@ -14,19 +14,39 @@ const FRESHNESS_MS = 2 * 60 * 60 * 1000;
 const PHOTO_COOLDOWN_MS = 18 * 60 * 60 * 1000;
 const SPOTS_PER_HOUR_LIMIT = 5;
 
-export type ContributionWithUser = ParkingSpotContribution & {
-  user: { name: string | null; image: string | null } | null;
+type Viewer = { id: string; role?: string | null } | undefined;
+
+type ForViewer<T extends { user_id: string }> = Omit<T, "user_id"> & {
+  user_id?: string;
+  isOwner: boolean;
 };
 
-export async function getContributionsForLocation(
-  locationId: number,
-): Promise<ContributionWithUser[]> {
+export type ContributionWithUser = ForViewer<
+  Omit<ParkingSpotContribution, "cloudinary_public_id"> & {
+    user: { name: string | null; image: string | null } | null;
+  }
+>;
+
+export function toViewerContribution<
+  T extends { user_id: string; user: { name: string | null } | null },
+>({ user_id, ...contribution }: T, viewer: Viewer): ForViewer<T> {
+  return {
+    ...contribution,
+    user: contribution.user && {
+      ...contribution.user,
+      name: contribution.user.name?.trim().split(/\s+/)[0] ?? null,
+    },
+    isOwner: viewer?.id === user_id,
+    ...(viewer?.role === "admin" && { user_id }),
+  };
+}
+
+function selectContributionsWithUser() {
   return db
     .select({
       id: parking_spot_contributions.id,
       location_id: parking_spot_contributions.location_id,
       user_id: parking_spot_contributions.user_id,
-      cloudinary_public_id: parking_spot_contributions.cloudinary_public_id,
       cloudinary_url: parking_spot_contributions.cloudinary_url,
       fullness: parking_spot_contributions.fullness,
       description: parking_spot_contributions.description,
@@ -38,7 +58,14 @@ export async function getContributionsForLocation(
       },
     })
     .from(parking_spot_contributions)
-    .leftJoin(user, eq(parking_spot_contributions.user_id, user.id))
+    .leftJoin(user, eq(parking_spot_contributions.user_id, user.id));
+}
+
+export async function getContributionsForLocation(
+  locationId: number,
+  viewer: Viewer,
+): Promise<ContributionWithUser[]> {
+  const contributions = await selectContributionsWithUser()
     .where(
       and(
         eq(parking_spot_contributions.location_id, locationId),
@@ -50,6 +77,8 @@ export async function getContributionsForLocation(
     )
     .orderBy(desc(parking_spot_contributions.createdAt))
     .limit(10);
+
+  return contributions.map((c) => toViewerContribution(c, viewer));
 }
 
 function since(ms: number): Date {
@@ -191,42 +220,11 @@ export async function createContribution(
 
 export async function getContributionWithUser(
   contributionId: number,
+  viewer: Viewer,
 ): Promise<ContributionWithUser | null> {
-  const [result] = await db
-    .select({
-      id: parking_spot_contributions.id,
-      location_id: parking_spot_contributions.location_id,
-      user_id: parking_spot_contributions.user_id,
-      cloudinary_public_id: parking_spot_contributions.cloudinary_public_id,
-      cloudinary_url: parking_spot_contributions.cloudinary_url,
-      fullness: parking_spot_contributions.fullness,
-      description: parking_spot_contributions.description,
-      createdAt: parking_spot_contributions.createdAt,
-      updatedAt: parking_spot_contributions.updatedAt,
-      user: {
-        name: user.name,
-        image: user.image,
-      },
-    })
-    .from(parking_spot_contributions)
-    .leftJoin(user, eq(parking_spot_contributions.user_id, user.id))
-    .where(eq(parking_spot_contributions.id, contributionId));
+  const [result] = await selectContributionsWithUser().where(
+    eq(parking_spot_contributions.id, contributionId),
+  );
 
-  return result ?? null;
-}
-
-export async function getCloudinaryPublicIdsByUser(
-  userId: string,
-): Promise<string[]> {
-  const contributions = await db
-    .select({ publicId: parking_spot_contributions.cloudinary_public_id })
-    .from(parking_spot_contributions)
-    .where(
-      and(
-        eq(parking_spot_contributions.user_id, userId),
-        isNotNull(parking_spot_contributions.cloudinary_public_id),
-      ),
-    );
-
-  return contributions.flatMap((c) => (c.publicId ? [c.publicId] : []));
+  return result ? toViewerContribution(result, viewer) : null;
 }

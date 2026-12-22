@@ -26,7 +26,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const contributions = await getContributionsForLocation(Number(locationId));
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+
+  const contributions = await getContributionsForLocation(
+    Number(locationId),
+    session?.user,
+  );
 
   return NextResponse.json({ contributions });
 }
@@ -129,7 +136,10 @@ export async function POST(request: NextRequest) {
       contributionId = contribution.id;
     }
 
-    const contributionWithUser = await getContributionWithUser(contributionId);
+    const contributionWithUser = await getContributionWithUser(
+      contributionId,
+      session.user,
+    );
 
     return NextResponse.json(
       { contribution: contributionWithUser },
