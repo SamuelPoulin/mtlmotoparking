@@ -1,5 +1,7 @@
+import { clustersDbscan } from "@turf/clusters-dbscan";
+import { featureCollection, point } from "@turf/helpers";
 import { Cron } from "croner";
-import { and, eq, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import pLimit from "p-limit";
 import { z } from "zod";
 
@@ -14,6 +16,7 @@ const DATASTORE_URL =
   "https://donnees.montreal.ca/api/3/action/datastore_search";
 const RESOURCE_ID = "7f1d4ae9-1a12-46d7-953e-6b9c18c78680";
 const MAX_RECORDS_PER_CODE = 1000;
+const ZONE_DISTANCE_KM = 0.03;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -218,6 +221,50 @@ async function replaceParkings(
   return removed.length;
 }
 
+// A zone is a group of nearby signs with the same code, identified by its lowest location ID.
+async function updateZones(tx: Transaction) {
+  const signs = await tx
+    .selectDistinctOn([locations.id], {
+      id: locations.id,
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      code: parkings.rpa_code,
+    })
+    .from(locations)
+    .innerJoin(
+      parkings,
+      and(eq(parkings.location_id, locations.id), isActiveMotorcycleSign),
+    )
+    .orderBy(locations.id, parkings.rpa_code);
+
+  const zones = Object.values(
+    Object.groupBy(signs, ({ code }) => code!),
+  ).flatMap((group) => {
+    const points = group!.map(({ id, latitude, longitude }) =>
+      point([longitude, latitude], { id }),
+    );
+    const { features } = clustersDbscan(
+      featureCollection(points),
+      ZONE_DISTANCE_KM,
+      { minPoints: 1 },
+    );
+    return Object.values(
+      Object.groupBy(features, ({ properties }) => properties.cluster!),
+    ).map((zone) => zone!.map(({ properties }) => properties.id));
+  });
+
+  for (const ids of zones) {
+    await tx
+      .update(locations)
+      .set({
+        zone_location_id: sql`nullif(${Math.min(...ids)}::int, ${locations.id})`,
+      })
+      .where(inArray(locations.id, ids));
+  }
+
+  return zones.length;
+}
+
 async function fetchMapboxAddress(
   latitude: number,
   longitude: number,
@@ -296,7 +343,7 @@ export async function syncParkings() {
   const fetched = await fetchMontrealParkings();
   const signs = fetched.filter(isInMontreal);
 
-  const { signsSynced, signsRemoved } = await db.transaction(async (tx) => {
+  const { signsSynced, signsRemoved, zones } = await db.transaction(async (tx) => {
     // Overlapping instances upsert the same rows and would deadlock.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext('parking-sync'))`,
@@ -309,13 +356,14 @@ export async function syncParkings() {
     return {
       signsSynced: rows.length,
       signsRemoved: await replaceParkings(tx, rows),
+      zones: await updateZones(tx),
     };
   });
 
   const addressesFilled = await fillMissingAddresses();
 
   console.log(
-    `[parking-sync] Synced ${signsSynced} signs, skipped ${fetched.length - signs.length} with unusable coordinates, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
+    `[parking-sync] Synced ${signsSynced} signs in ${zones} zones, skipped ${fetched.length - signs.length} with unusable coordinates, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
   );
 }
 

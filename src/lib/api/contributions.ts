@@ -1,8 +1,23 @@
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
-import { getSpotRpaCodes } from "@/src/lib/api/parkings";
+import {
+  getSpotRpaCodes,
+  zoneId,
+  zoneLocationIds,
+} from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import {
+  locations,
   parking_spot_contributions,
   user,
   type NewParkingSpotContribution,
@@ -68,7 +83,10 @@ export async function getContributionsForLocation(
   const contributions = await selectContributionsWithUser()
     .where(
       and(
-        eq(parking_spot_contributions.location_id, locationId),
+        inArray(
+          parking_spot_contributions.location_id,
+          zoneLocationIds(locationId),
+        ),
         or(
           isNotNull(parking_spot_contributions.cloudinary_public_id),
           gt(parking_spot_contributions.createdAt, since(FRESHNESS_MS)),
@@ -89,21 +107,29 @@ export async function getContributionLimits(
   userId: string,
   locationId: number,
 ): Promise<{ canRate: boolean; canAddPhoto: boolean }> {
-  const [[photos], ratedSpots] = await Promise.all([
+  const [zone, [photos], ratedSpots] = await Promise.all([
+    zoneLocationIds(locationId),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(parking_spot_contributions)
       .where(
         and(
           eq(parking_spot_contributions.user_id, userId),
-          eq(parking_spot_contributions.location_id, locationId),
+          inArray(
+            parking_spot_contributions.location_id,
+            zoneLocationIds(locationId),
+          ),
           isNotNull(parking_spot_contributions.cloudinary_public_id),
           gt(parking_spot_contributions.createdAt, since(PHOTO_COOLDOWN_MS)),
         ),
       ),
     db
-      .selectDistinct({ locationId: parking_spot_contributions.location_id })
+      .selectDistinct({ id: zoneId })
       .from(parking_spot_contributions)
+      .innerJoin(
+        locations,
+        eq(parking_spot_contributions.location_id, locations.id),
+      )
       .where(
         and(
           eq(parking_spot_contributions.user_id, userId),
@@ -114,7 +140,7 @@ export async function getContributionLimits(
 
   const canRate =
     ratedSpots.length < SPOTS_PER_HOUR_LIMIT ||
-    ratedSpots.some((spot) => spot.locationId === locationId);
+    ratedSpots.some((spot) => zone.some(({ id }) => id === spot.id));
 
   return { canRate, canAddPhoto: canRate && photos.count === 0 };
 }
@@ -163,7 +189,10 @@ export async function getUserFreshRatingWithoutPhoto(
     .where(
       and(
         eq(parking_spot_contributions.user_id, userId),
-        eq(parking_spot_contributions.location_id, locationId),
+        inArray(
+          parking_spot_contributions.location_id,
+          zoneLocationIds(locationId),
+        ),
         isNull(parking_spot_contributions.cloudinary_public_id),
         gt(parking_spot_contributions.createdAt, since(FRESHNESS_MS)),
       ),
@@ -194,17 +223,18 @@ export async function getLatestFreshFullnessBySpot(): Promise<
   LatestFullness[]
 > {
   return db
-    .selectDistinctOn([parking_spot_contributions.location_id], {
-      location_id: parking_spot_contributions.location_id,
+    .selectDistinctOn([zoneId], {
+      location_id: zoneId,
       fullness: parking_spot_contributions.fullness,
       createdAt: parking_spot_contributions.createdAt,
     })
     .from(parking_spot_contributions)
+    .innerJoin(
+      locations,
+      eq(parking_spot_contributions.location_id, locations.id),
+    )
     .where(gt(parking_spot_contributions.createdAt, since(FRESHNESS_MS)))
-    .orderBy(
-      parking_spot_contributions.location_id,
-      desc(parking_spot_contributions.createdAt),
-    );
+    .orderBy(zoneId, desc(parking_spot_contributions.createdAt));
 }
 
 export async function createContribution(

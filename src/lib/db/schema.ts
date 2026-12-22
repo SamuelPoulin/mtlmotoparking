@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   doublePrecision,
   index,
@@ -59,6 +60,7 @@ export const locations = pgTable(
     latitude: doublePrecision().notNull(),
     longitude: doublePrecision().notNull(),
     address: text(),
+    zone_location_id: integer().references((): AnyPgColumn => locations.id),
     ...timestamps,
   },
   (table) => [

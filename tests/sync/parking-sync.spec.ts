@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { inArray } from "drizzle-orm";
 
 import { syncParkings } from "@/src/lib/api/parking-sync";
 import { getParkingSpots, MOTORCYCLE_RPA_CODES } from "@/src/lib/api/parkings";
@@ -120,4 +121,93 @@ test("removes signs the city dropped but refuses a truncated response", async ()
   ]);
   await expect(syncParkings()).rejects.toThrow("4 active signs");
   expect(await spotLatitudes()).toEqual(latitudes);
+});
+
+function citySign(
+  post: string,
+  code: string,
+  { north = 0, east = 0 },
+): Partial<APIParking> {
+  return {
+    _id: "1",
+    Latitude: (45.5 + north / 111_195).toFixed(6),
+    Longitude: (-73.6 + east / 77_937).toFixed(6),
+    CODE_RPA: code,
+    DESCRIPTION_REP: "Réel",
+    POTEAU_ID_POT: post,
+    PANNEAU_ID_PAN: post,
+    PANNEAU_ID_RPA: code,
+  };
+}
+
+async function zones() {
+  const spots = await getParkingSpots();
+  return Promise.all(
+    spots.map(async (spot) => {
+      const signs = await db
+        .select({ post: parkings.post_id })
+        .from(parkings)
+        .where(inArray(parkings.location_id, spot.location_ids));
+      return { ...spot, posts: signs.map(({ post }) => post).sort().join(" ") };
+    }),
+  );
+}
+
+const farAway = [
+  citySign("far-mt", "R-MT", { north: 1000 }),
+  citySign("far-out", "OUT-SDX-12", { north: 2000 }),
+];
+
+test("groups nearby signs with the same code into a zone", async () => {
+  stubCityApi([
+    citySign("end", "R-MO", { east: 0 }),
+    citySign("middle", "R-MO", { east: 20 }),
+    citySign("start", "R-MO", { east: 40 }),
+    citySign("too-far", "R-MO", { east: 80 }),
+    citySign("across-the-street", "R-TN", { north: -10 }),
+    ...farAway,
+  ]);
+  await syncParkings();
+
+  expect((await zones()).map((zone) => zone.posts).sort()).toEqual([
+    "across-the-street",
+    "end middle start",
+    "far-mt",
+    "far-out",
+    "too-far",
+  ]);
+});
+
+test("a zone follows its signs as they change", async () => {
+  const signs = [
+    citySign("end", "R-MO", { east: 0 }),
+    citySign("start", "R-MO", { east: 20 }),
+    citySign("far-tn", "R-TN", { north: 3000 }),
+    ...farAway,
+  ];
+  const findZone = async (posts: string) =>
+    (await zones()).find((zone) => zone.posts === posts)!;
+
+  stubCityApi(signs);
+  await syncParkings();
+  const original = await findZone("end start");
+  const [endId, startId] = original.location_ids;
+  expect(original.id).toBe(endId);
+  expect(original.longitude).toBeCloseTo(-73.6 + 10 / 77_937, 5);
+
+  // Links to the removed sign still open the zone.
+  stubCityApi(signs.filter((sign) => sign.POTEAU_ID_POT !== "start"));
+  await syncParkings();
+  expect(await findZone("end")).toMatchObject({
+    id: endId,
+    location_ids: [endId, startId],
+    longitude: -73.6,
+  });
+
+  stubCityApi(signs.filter((sign) => sign.POTEAU_ID_POT !== "end"));
+  await syncParkings();
+  expect(await findZone("start")).toMatchObject({
+    id: startId,
+    location_ids: [startId],
+  });
 });

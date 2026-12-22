@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/src/lib/auth";
 import {
   createFavourite,
-  getUserFavouriteCount,
   getUserFavouriteForLocation,
   getUserFavourites,
 } from "@/src/lib/api/favourites";
@@ -66,9 +65,9 @@ export async function POST(request: NextRequest) {
     );
 
     if (!existingFavourite) {
-      const count = await getUserFavouriteCount(session.user.id);
+      const favourites = await getUserFavourites(session.user.id);
 
-      if (count >= MAX_FAVOURITES) {
+      if (favourites.length >= MAX_FAVOURITES) {
         return NextResponse.json(
           { error: "Favourite limit reached", code: "limit_reached" },
           { status: 400 },

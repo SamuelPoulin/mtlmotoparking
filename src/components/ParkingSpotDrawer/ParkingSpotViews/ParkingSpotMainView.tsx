@@ -102,12 +102,9 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
     day: reopening.day,
   };
 
-  const handleContributionDelete = (
-    contributionId: number,
-    parkingId: number,
-  ) => {
+  const handleContributionDelete = (contributionId: number) => {
     queryClient.setQueryData<{ contributions: ContributionWithUser[] }>(
-      ["contributions", parkingId],
+      ["contributions", parking.id],
       (oldData) => {
         if (!oldData) return oldData;
         return {
@@ -118,7 +115,7 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
       },
     );
     queryClient.invalidateQueries({
-      queryKey: ["can-contribute", parkingId],
+      queryKey: ["can-contribute", parking.id],
     });
     queryClient.invalidateQueries({
       queryKey: ["user-settings"],

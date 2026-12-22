@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { test } from "../setup/db-test-utils";
+import { addMotorcycleSigns, joinZone, test } from "../setup/db-test-utils";
 
 test("loads map page", async ({ page }) => {
   await page.goto("/en/map");
@@ -39,4 +39,18 @@ test("opens and closes a shared parking spot link", async ({
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(page).toHaveURL(/\/en\/map$/);
+});
+
+test("a link to another location of a zone opens the zone", async ({
+  page,
+  spots,
+}) => {
+  const [main, other] = spots;
+  await joinZone([main, other]);
+  await addMotorcycleSigns([main]);
+
+  await page.goto(`/en/map?spotId=${other}`);
+  await expect(
+    page.getByRole("dialog").getByText("Motorcycle parking"),
+  ).toBeVisible({ timeout: 15000 });
 });
