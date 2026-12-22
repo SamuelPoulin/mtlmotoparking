@@ -1,7 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
 
-import { getContributionsWithPhotoByUser } from "@/src/lib/api/contributions";
-import type { ParkingSpotContribution } from "@/src/lib/db/schema";
 import {
   CONTRIBUTION_UPLOAD_ROOT,
   isContributionAssetPublicId,
@@ -15,69 +13,18 @@ cloudinary.config({
   hide_sensitive: true,
 });
 
-const LEGACY_UPLOAD_WINDOW_MS = 10 * 60 * 1000;
-
-function userFolder(userId: string) {
-  return `${CONTRIBUTION_UPLOAD_ROOT}/${userId}/`;
-}
-
 export async function deleteUserPhotos(userId: string): Promise<void> {
   let next_cursor: string | undefined;
   do {
     ({ next_cursor } = await cloudinary.api.delete_resources_by_prefix(
-      userFolder(userId),
+      `${CONTRIBUTION_UPLOAD_ROOT}/${userId}/`,
       { invalidate: true, next_cursor },
     ));
   } while (next_cursor);
-
-  const contributions = await getContributionsWithPhotoByUser(userId);
-  await Promise.all(
-    contributions
-      .filter((c) => !c.cloudinary_public_id?.startsWith(userFolder(userId)))
-      .map(deleteContributionPhoto),
-  );
 }
 
-export async function deleteContributionPhoto({
-  user_id,
-  cloudinary_public_id: publicId,
-  createdAt,
-}: ParkingSpotContribution): Promise<void> {
-  if (!publicId) {
-    return;
-  }
-
-  if (
-    !publicId.startsWith(userFolder(user_id)) &&
-    !(await isLegacyUpload(publicId, createdAt))
-  ) {
-    console.warn(`Not deleting unverified Cloudinary asset ${publicId}`);
-    return;
-  }
-
+export async function deleteContributionPhoto(publicId: string): Promise<void> {
   await cloudinary.uploader.destroy(publicId, { invalidate: true });
-}
-
-// Before March 2026, photos had no user folder or owner and the client could
-// save any ID, so only trust an asset uploaded right before its contribution.
-async function isLegacyUpload(
-  publicId: string,
-  contributedAt: Date,
-): Promise<boolean> {
-  try {
-    const resource = await cloudinary.api.resource(publicId, { context: true });
-    const age = contributedAt.getTime() - Date.parse(resource.created_at);
-
-    return (
-      !resource.context?.custom?.owner_user_id &&
-      Math.abs(age) < LEGACY_UPLOAD_WINDOW_MS
-    );
-  } catch (error) {
-    if ((error as { error?: { http_code?: number } }).error?.http_code === 404) {
-      return false;
-    }
-    throw error;
-  }
 }
 
 export async function verifyContributionAssetOwnership({

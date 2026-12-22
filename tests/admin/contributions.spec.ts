@@ -15,5 +15,6 @@ test("re-rating a spot within 2 hours updates the previous rating", async ({
     id: (await first.json()).contribution.id,
     fullness: 4,
     isOwner: true,
+    user_id: expect.any(String),
   });
 });

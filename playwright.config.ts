@@ -6,20 +6,10 @@ loadEnvConfig(projectDir);
 
 const port = Number(process.env.PORT ?? 3000);
 const dbPort = port + 1;
-const cloudinaryPort = port + 2;
 const baseURL = `http://localhost:${port}`;
 
 // Tests always run against a throwaway in-memory PGlite database.
 process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`;
-
-// Same for Cloudinary: the SDK talks to a local fake, whatever .env.local holds.
-Object.assign(process.env, {
-  CLOUDINARY_URL: `cloudinary://test:test@test?upload_prefix=http://localhost:${cloudinaryPort}`,
-  NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: "test",
-  NEXT_PUBLIC_CLOUDINARY_API_KEY: "test",
-  CLOUDINARY_API_SECRET: "test",
-  FAKE_CLOUDINARY_PORT: String(cloudinaryPort),
-});
 
 export default defineConfig({
   testDir: "./tests",
@@ -70,10 +60,6 @@ export default defineConfig({
     {
       command: `bun x pglite-server --port=${dbPort} --max-connections=20`,
       port: dbPort,
-    },
-    {
-      command: "bun tests/setup/fake-cloudinary.ts",
-      port: cloudinaryPort,
     },
     {
       command: `bun run db:migrate && bun x next dev --port ${port}`,

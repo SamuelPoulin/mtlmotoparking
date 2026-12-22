@@ -228,17 +228,3 @@ export async function getContributionWithUser(
 
   return result ? toViewerContribution(result, viewer) : null;
 }
-
-export async function getContributionsWithPhotoByUser(
-  userId: string,
-): Promise<ParkingSpotContribution[]> {
-  return db
-    .select()
-    .from(parking_spot_contributions)
-    .where(
-      and(
-        eq(parking_spot_contributions.user_id, userId),
-        isNotNull(parking_spot_contributions.cloudinary_public_id),
-      ),
-    );
-}

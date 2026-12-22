@@ -50,7 +50,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await deleteContributionPhoto(contribution);
+    if (contribution.cloudinary_public_id) {
+      await deleteContributionPhoto(contribution.cloudinary_public_id);
+    }
 
     await db
       .delete(parking_spot_contributions)

@@ -58,13 +58,6 @@ export async function createContributor(name = "Throwaway User") {
   return helpers.saveUser(helpers.createUser({ name }));
 }
 
-export async function getContributions(userId: string) {
-  return db
-    .select()
-    .from(parking_spot_contributions)
-    .where(eq(parking_spot_contributions.user_id, userId));
-}
-
 async function getUserId(email: string) {
   const [found] = await db
     .select({ id: user.id })
