@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
+import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FaFacebookF, FaGoogle } from "react-icons/fa";
 import { motion } from "motion/react";
@@ -16,14 +16,20 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { Separator } from "@/src/components/ui/separator";
 import { Spinner } from "@/src/components/ui/spinner";
-import { getPathname, redirect } from "@/src/i18n/navigation";
+import { getPathname } from "@/src/i18n/navigation";
 import { signIn, signOut, useSession } from "@/src/lib/auth-client";
-import { getReturnPath, getSignInHref } from "@/src/lib/return-path";
+import { useSelectedSpotId } from "@/src/lib/hooks/useSelectedSpotId";
+import { useSignInHref } from "@/src/lib/hooks/useSignInHref";
 
 export function SignInClient() {
   const t = useTranslations();
   const locale = useLocale();
-  const returnPath = getReturnPath(useSearchParams());
+  const spotId = useSelectedSpotId();
+  const signInHref = useSignInHref();
+  const mapPath = getPathname({
+    href: { pathname: "/map", query: spotId ? { spotId } : {} },
+    locale,
+  });
   const { data: session, isPending, isRefetching } = useSession();
   const [isSigningIn, setIsSigningIn] = useState<string | null>(null);
 
@@ -32,11 +38,8 @@ export function SignInClient() {
     try {
       const result = await signIn.social({
         provider,
-        callbackURL: getPathname({ href: returnPath, locale }),
-        errorCallbackURL: getPathname({
-          href: getSignInHref(returnPath),
-          locale,
-        }),
+        callbackURL: mapPath,
+        errorCallbackURL: getPathname({ href: signInHref, locale }),
       });
 
       if (result?.error) {
@@ -56,9 +59,9 @@ export function SignInClient() {
 
   useEffect(() => {
     if (session) {
-      redirect({ href: returnPath, locale });
+      redirect(mapPath);
     }
-  }, [session, returnPath, locale]);
+  }, [session, mapPath]);
 
   if (isPending || isRefetching) {
     return (

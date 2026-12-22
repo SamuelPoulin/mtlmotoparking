@@ -11,7 +11,7 @@ test("signing in from a spot returns to it, even after cancelling", async ({
     route.fulfill({ body: "Google" }),
   );
   const spotPath = `/map?spotId=${motorcycleSpot}`;
-  const signInPath = `/fr/sign-in?returnTo=${encodeURIComponent(spotPath)}`;
+  const signInPath = `/fr/sign-in?spotId=${motorcycleSpot}`;
 
   await page.goto(`/fr${spotPath}`);
   await page
@@ -44,19 +44,4 @@ test("signing in from a spot returns to it, even after cancelling", async ({
     callbackURL: `/fr${spotPath}`,
     errorCallbackURL: signInPath,
   });
-});
-
-test("the menu sign-in link remembers the current page", async ({ page }) => {
-  await page.goto("/en/map?spotId=1&error=state_mismatch");
-  const signInUrl = `/en/sign-in?returnTo=${encodeURIComponent("/map?spotId=1")}`;
-
-  await page.getByRole("button", { name: "Toggle menu" }).click();
-  await page.getByRole("link", { name: "Sign In" }).click({ timeout: 15000 });
-  await expect(page).toHaveURL(signInUrl, { timeout: 15000 });
-
-  await page.getByRole("button", { name: "Toggle menu" }).click();
-  await expect(page.getByRole("link", { name: "Sign In" })).toHaveAttribute(
-    "href",
-    signInUrl,
-  );
 });
