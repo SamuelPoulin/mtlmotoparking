@@ -42,10 +42,12 @@ import {
 import { Separator } from "@/src/components/ui/separator";
 import { SeasonalSignItem } from "@/src/components/ParkingSpotDrawer/SeasonalSignItem";
 import type { ContributionWithUser } from "@/src/lib/api/contributions";
+import { Link } from "@/src/i18n/navigation";
 import { useSession } from "@/src/lib/auth-client";
 import { useStore } from "@/src/lib/zustand/store";
 import { DrawerHeader, DrawerTitle } from "@/src/components/ui/drawer";
 import { useFavourites } from "@/src/lib/hooks/useFavourites";
+import { useSignInHref } from "@/src/lib/hooks/useSignInHref";
 import { useUserSettings } from "@/src/lib/hooks/useUserSettings";
 import {
   getContributionSeason,
@@ -68,7 +70,8 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
   const format = useFormatter();
   const { hasTransitioned, setShowContributeView, setHasTransitioned } =
     useStore();
-  const { data: session } = useSession();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const signInHref = useSignInHref();
   const queryClient = useQueryClient();
   const { isFavourite, toggleFavourite, isToggling } = useFavourites();
   const { navigationApp } = useUserSettings();
@@ -363,19 +366,25 @@ export function ParkingSpotMainView({ parking, latestFullness }: Props) {
           </h3>
           {inSeason && (
             <div className="flex gap-2">
-              <Button
-                disabled={!session}
-                onClick={() => {
-                  posthog.capture("contribute_view_opened", {
-                    parking_id: parking.id,
-                  });
-                  setHasTransitioned(true);
-                  setShowContributeView(true);
-                }}
-              >
-                {t("MapPage.community.contribute")}
-                <Camera />
-              </Button>
+              {session || isSessionPending ? (
+                <Button
+                  disabled={!session}
+                  onClick={() => {
+                    posthog.capture("contribute_view_opened", {
+                      parking_id: parking.id,
+                    });
+                    setHasTransitioned(true);
+                    setShowContributeView(true);
+                  }}
+                >
+                  {t("MapPage.community.contribute")}
+                  <Camera />
+                </Button>
+              ) : (
+                <Button asChild>
+                  <Link href={signInHref}>{t("Menu.signIn.button")}</Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
