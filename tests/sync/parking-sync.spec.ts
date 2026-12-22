@@ -126,7 +126,6 @@ test("removes signs the city dropped but refuses a truncated response", async ()
 function citySign(
   post: string,
   code: string,
-  arrow: string,
   { north = 0, east = 0 },
 ): Partial<APIParking> {
   return {
@@ -134,7 +133,6 @@ function citySign(
     Latitude: (45.5 + north / 111_195).toFixed(6),
     Longitude: (-73.6 + east / 77_937).toFixed(6),
     CODE_RPA: code,
-    FLECHE_PAN: arrow,
     DESCRIPTION_REP: "Réel",
     POTEAU_ID_POT: post,
     PANNEAU_ID_PAN: post,
@@ -156,94 +154,60 @@ async function zones() {
 }
 
 const farAway = [
-  citySign("far-mt", "R-MT", "2", { north: 1000 }),
-  citySign("far-tn", "R-TN", "2", { north: 2000 }),
-  citySign("far-out", "OUT-SDX-12", "2", { north: 3000 }),
+  citySign("far-mt", "R-MT", { north: 1000 }),
+  citySign("far-out", "OUT-SDX-12", { north: 2000 }),
 ];
 
-test("groups the signs of a zone", async () => {
+test("groups nearby signs with the same code into a zone", async () => {
   stubCityApi([
-    citySign("north-end", "R-MO", "2", { east: 0 }),
-    citySign("north-start", "R-MO", "3", { east: 25 }),
-    // Closer to the signs above than to each other.
-    citySign("south-end", "R-TN", "3", { north: -10, east: 0 }),
-    citySign("south-start", "R-TN", "2", { north: -10, east: 25 }),
-    citySign("next-block", "R-MO", "3", { east: -28 }),
-    citySign("end", "R-MT", "2", { north: 500, east: 0 }),
-    citySign("middle", "R-MT", "0", { north: 500, east: 12 }),
-    citySign("start", "R-MT", "3", { north: 500, east: 24 }),
-    citySign("lone-end", "OUT-SDX-12", "2", { north: 700, east: 0 }),
-    citySign("lone-middle", "OUT-SDX-12", "0", { north: 700, east: 10 }),
-    citySign("same-arrow", "R-MO", "2", { north: 800, east: 0 }),
-    citySign("same-arrow-2", "R-MO", "2", { north: 800, east: 10 }),
-    citySign("too-far", "R-MO", "3", { north: 800, east: 45 }),
+    citySign("end", "R-MO", { east: 0 }),
+    citySign("middle", "R-MO", { east: 20 }),
+    citySign("start", "R-MO", { east: 40 }),
+    citySign("too-far", "R-MO", { east: 80 }),
+    citySign("across-the-street", "R-TN", { north: -10 }),
+    ...farAway,
   ]);
   await syncParkings();
 
   expect((await zones()).map((zone) => zone.posts).sort()).toEqual([
+    "across-the-street",
     "end middle start",
-    "lone-end lone-middle",
-    "next-block",
-    "north-end north-start",
-    "same-arrow",
-    "same-arrow-2",
-    "south-end south-start",
+    "far-mt",
+    "far-out",
     "too-far",
   ]);
 });
 
-test("a zone keeps its ID while its signs change", async () => {
-  const end = citySign("end", "R-MO", "2", { east: 0 });
-  const start = citySign("start", "R-MO", "3", { east: 20 });
-  const findZone = async (post: string) =>
-    (await zones()).find((zone) => zone.posts.includes(post))!;
+test("a zone follows its signs as they change", async () => {
+  const signs = [
+    citySign("end", "R-MO", { east: 0 }),
+    citySign("start", "R-MO", { east: 20 }),
+    citySign("far-tn", "R-TN", { north: 3000 }),
+    ...farAway,
+  ];
+  const findZone = async (posts: string) =>
+    (await zones()).find((zone) => zone.posts === posts)!;
 
-  stubCityApi([end, start, ...farAway]);
+  stubCityApi(signs);
   await syncParkings();
   const original = await findZone("end start");
-  expect(original.location_ids[0]).toBe(original.id);
+  const [endId, startId] = original.location_ids;
+  expect(original.id).toBe(endId);
   expect(original.longitude).toBeCloseTo(-73.6 + 10 / 77_937, 5);
 
-  stubCityApi([start, ...farAway]);
+  // Links to the removed sign still open the zone.
+  stubCityApi(signs.filter((sign) => sign.POTEAU_ID_POT !== "start"));
   await syncParkings();
-  expect(await findZone("start")).toMatchObject({
-    id: original.id,
-    location_ids: original.location_ids,
-    longitude: Number(start.Longitude),
+  expect(await findZone("end")).toMatchObject({
+    id: endId,
+    location_ids: [endId, startId],
+    longitude: -73.6,
   });
 
-  stubCityApi([citySign("new-end", "R-MO", "2", { east: 3 }), start, ...farAway]);
+  stubCityApi(signs.filter((sign) => sign.POTEAU_ID_POT !== "end"));
   await syncParkings();
-  const replaced = await findZone("new-end start");
-  expect(replaced.id).toBe(original.id);
-  expect(replaced.location_ids).toHaveLength(3);
-});
-
-test("merged zones keep the lowest ID, even for locations without a sign", async () => {
-  const single = citySign("single", "R-MO", "2", { east: 0 });
-
-  stubCityApi([
-    single,
-    citySign("end", "R-MT", "2", { east: 40 }),
-    citySign("start", "R-MT", "3", { east: 20 }),
-    ...farAway,
-  ]);
-  await syncParkings();
-  const before = await zones();
-  const kept = before.find((zone) => zone.posts === "single")!;
-  const absorbed = before.find((zone) => zone.posts === "end start")!;
-  expect(kept.id).toBeLessThan(absorbed.id);
-
-  stubCityApi([
-    single,
-    citySign("start", "R-MO", "3", { east: 20 }),
-    ...farAway,
-  ]);
-  await syncParkings();
-  expect(
-    (await zones()).find((zone) => zone.posts === "single start"),
-  ).toMatchObject({
-    id: kept.id,
-    location_ids: [kept.id, ...absorbed.location_ids],
+  expect(await findZone("start")).toMatchObject({
+    id: startId,
+    location_ids: [startId],
   });
 });

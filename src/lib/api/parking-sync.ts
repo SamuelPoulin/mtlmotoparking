@@ -1,24 +1,22 @@
+import { clustersDbscan } from "@turf/clusters-dbscan";
+import { featureCollection, point } from "@turf/helpers";
 import { Cron } from "croner";
-import { and, eq, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import pLimit from "p-limit";
 import { z } from "zod";
 
 import {
   isActiveMotorcycleSign,
   MOTORCYCLE_RPA_CODES,
-  zoneId,
 } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import { APIParking, locations, parkings } from "@/src/lib/db/schema";
-import {
-  assignMainLocations,
-  groupSignsIntoZones,
-} from "@/src/lib/parking-zones";
 
 const DATASTORE_URL =
   "https://donnees.montreal.ca/api/3/action/datastore_search";
 const RESOURCE_ID = "7f1d4ae9-1a12-46d7-953e-6b9c18c78680";
 const MAX_RECORDS_PER_CODE = 1000;
+const ZONE_DISTANCE_KM = 0.03;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -223,38 +221,45 @@ async function replaceParkings(
   return removed.length;
 }
 
-async function updateZones(
-  tx: Transaction,
-  signs: APIParking[],
-  locationIdByKey: Map<string, number>,
-) {
-  const zones = groupSignsIntoZones(
-    signs
-      .filter((sign) => sign.DESCRIPTION_REP === "Réel")
-      .map((sign) => {
-        const latitude = Number(sign.Latitude);
-        const longitude = Number(sign.Longitude);
-        return {
-          locationId: locationIdByKey.get(locationKey(latitude, longitude))!,
-          latitude,
-          longitude,
-          code: sign.CODE_RPA,
-          arrow: sign.FLECHE_PAN,
-        };
-      }),
-  );
+// A zone is a group of nearby signs with the same code, identified by its lowest location ID.
+async function updateZones(tx: Transaction) {
+  const signs = await tx
+    .selectDistinctOn([locations.id], {
+      id: locations.id,
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      code: parkings.rpa_code,
+    })
+    .from(locations)
+    .innerJoin(
+      parkings,
+      and(eq(parkings.location_id, locations.id), isActiveMotorcycleSign),
+    )
+    .orderBy(locations.id, parkings.rpa_code);
 
-  const rows = await tx
-    .select({ id: locations.id, main: zoneId })
-    .from(locations);
-  const current = new Map(rows.map((row) => [row.id, row.main]));
+  const zones = Object.values(
+    Object.groupBy(signs, ({ code }) => code!),
+  ).flatMap((group) => {
+    const points = group!.map(({ id, latitude, longitude }) =>
+      point([longitude, latitude], { id }),
+    );
+    const { features } = clustersDbscan(
+      featureCollection(points),
+      ZONE_DISTANCE_KM,
+      { minPoints: 1 },
+    );
+    return Object.values(
+      Object.groupBy(features, ({ properties }) => properties.cluster!),
+    ).map((zone) => zone!.map(({ properties }) => properties.id));
+  });
 
-  for (const [id, main] of assignMainLocations(zones, current)) {
-    if (main === current.get(id)) continue;
+  for (const ids of zones) {
     await tx
       .update(locations)
-      .set({ zone_location_id: main === id ? null : main })
-      .where(eq(locations.id, id));
+      .set({
+        zone_location_id: sql`nullif(${Math.min(...ids)}::int, ${locations.id})`,
+      })
+      .where(inArray(locations.id, ids));
   }
 
   return zones.length;
@@ -351,7 +356,7 @@ export async function syncParkings() {
     return {
       signsSynced: rows.length,
       signsRemoved: await replaceParkings(tx, rows),
-      zones: await updateZones(tx, signs, locationIdByKey),
+      zones: await updateZones(tx),
     };
   });
 

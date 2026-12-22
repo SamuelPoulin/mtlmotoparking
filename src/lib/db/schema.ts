@@ -243,7 +243,6 @@ export type APIParking = {
   Latitude: string;
   Longitude: string;
   CODE_RPA: string;
-  FLECHE_PAN: string | null;
   DESCRIPTION_RPA: string;
   DESCRIPTION_REP: string;
   DESCRIPTION_RAC: string;
