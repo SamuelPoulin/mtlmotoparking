@@ -14,15 +14,14 @@ export const test = base.extend<{ spots: number[]; motorcycleSpot: number }>({
   spots: async ({}, provide) => {
     const ids = await insertLocations(6);
     await provide(ids);
+    await removeMotorcycleSigns(ids);
     await db.delete(locations).where(inArray(locations.id, ids));
   },
   motorcycleSpot: async ({}, provide) => {
     const [id] = await insertLocations(1);
-    await db
-      .insert(parkings)
-      .values({ location_id: id, rpa_code: "R-MO", rep_description: "Réel" });
+    await addMotorcycleSigns([id]);
     await provide(id);
-    await db.delete(parkings).where(eq(parkings.location_id, id));
+    await removeMotorcycleSigns([id]);
     await db.delete(locations).where(eq(locations.id, id));
   },
 });
@@ -39,6 +38,20 @@ async function insertLocations(count: number) {
     )
     .returning({ id: locations.id });
   return rows.map((row) => row.id);
+}
+
+export async function addMotorcycleSigns(locationIds: number[]) {
+  await db.insert(parkings).values(
+    locationIds.map((location_id) => ({
+      location_id,
+      rpa_code: "R-MO",
+      rep_description: "Réel",
+    })),
+  );
+}
+
+export async function removeMotorcycleSigns(locationIds: number[]) {
+  await db.delete(parkings).where(inArray(parkings.location_id, locationIds));
 }
 
 export function rate(

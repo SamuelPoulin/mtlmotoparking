@@ -1,6 +1,7 @@
 import { Cron } from "croner";
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import pLimit from "p-limit";
+import { z } from "zod";
 
 import {
   isActiveMotorcycleSign,
@@ -13,6 +14,8 @@ const DATASTORE_URL =
   "https://donnees.montreal.ca/api/3/action/datastore_search";
 const RESOURCE_ID = "7f1d4ae9-1a12-46d7-953e-6b9c18c78680";
 const MAX_RECORDS_PER_CODE = 1000;
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The datastore silently ignores `filters` on CODE_RPA, so we full-text search each code and match exactly here.
 async function fetchSignsForCode(code: string): Promise<APIParking[]> {
@@ -60,10 +63,24 @@ export async function fetchMontrealParkings(): Promise<APIParking[]> {
   return signs;
 }
 
+const installedDateSchema = z.iso.date().nullable().catch(null);
+
+// Number("") is 0, so checking for a finite number is not enough.
+function isInMontreal(sign: APIParking) {
+  const latitude = Number(sign.Latitude);
+  const longitude = Number(sign.Longitude);
+  return (
+    latitude > 45 && latitude < 46 && longitude > -74.5 && longitude < -73
+  );
+}
+
 const locationKey = (latitude: number, longitude: number) =>
   `${latitude},${longitude}`;
 
-async function upsertAndFetchLocationIds(signs: APIParking[]) {
+async function upsertAndFetchLocationIds(
+  tx: Transaction,
+  signs: APIParking[],
+) {
   const uniqueLocations = [
     ...new Map(
       signs.map((sign) => {
@@ -74,9 +91,9 @@ async function upsertAndFetchLocationIds(signs: APIParking[]) {
     ).values(),
   ];
 
-  await db.insert(locations).values(uniqueLocations).onConflictDoNothing();
+  await tx.insert(locations).values(uniqueLocations).onConflictDoNothing();
 
-  const rows = await db
+  const rows = await tx
     .select({
       id: locations.id,
       latitude: locations.latitude,
@@ -123,7 +140,7 @@ function normalizeAndDedupeParkings(
       post_id: sign.POTEAU_ID_POT,
       post_version: sign.POTEAU_VERSION_POT,
       post_conception_date: sign.DATE_CONCEPTION_POT,
-      post_execution_date: sign.DATE_EXECUTION_ACT,
+      post_execution_date: installedDateSchema.parse(sign.DATE_EXECUTION_ACT),
       sign_id: sign.PANNEAU_ID_PAN,
       sign_rpa_id: sign.PANNEAU_ID_RPA,
       borough: sign.NOM_ARROND,
@@ -143,9 +160,26 @@ function normalizeAndDedupeParkings(
   return [...parkingsByKey.values()];
 }
 
+async function assertNotTruncated(
+  tx: Transaction,
+  rows: (typeof parkings.$inferInsert)[],
+) {
+  const active = rows.filter((row) => row.rep_description === "Réel").length;
+  const stored = await tx.$count(parkings, isActiveMotorcycleSign);
+
+  if (active < stored / 2) {
+    throw new Error(
+      `City API returned ${active} active signs but ${stored} are stored, refusing to sync`,
+    );
+  }
+}
+
 // Signs the city no longer lists are deleted; contributions and favourites live on the location, so they are kept.
-async function replaceParkings(rows: (typeof parkings.$inferInsert)[]) {
-  const [synced] = await db
+async function replaceParkings(
+  tx: Transaction,
+  rows: (typeof parkings.$inferInsert)[],
+) {
+  const synced = await tx
     .insert(parkings)
     .values(rows)
     .onConflictDoUpdate({
@@ -169,11 +203,16 @@ async function replaceParkings(rows: (typeof parkings.$inferInsert)[]) {
         updatedAt: sql`CURRENT_TIMESTAMP`,
       },
     })
-    .returning({ updatedAt: parkings.updatedAt });
+    .returning({ id: parkings.id });
 
-  const removed = await db
+  const removed = await tx
     .delete(parkings)
-    .where(lt(parkings.updatedAt, synced.updatedAt))
+    .where(
+      notInArray(
+        parkings.id,
+        synced.map((row) => row.id),
+      ),
+    )
     .returning({ id: parkings.id });
 
   return removed.length;
@@ -254,15 +293,29 @@ async function fillMissingAddresses() {
 
 export async function syncParkings() {
   const startedAt = Date.now();
-  const signs = await fetchMontrealParkings();
-  const locationIdByKey = await upsertAndFetchLocationIds(signs);
-  const rows = normalizeAndDedupeParkings(signs, locationIdByKey);
+  const fetched = await fetchMontrealParkings();
+  const signs = fetched.filter(isInMontreal);
 
-  const signsRemoved = await replaceParkings(rows);
+  const { signsSynced, signsRemoved } = await db.transaction(async (tx) => {
+    // Overlapping instances upsert the same rows and would deadlock.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext('parking-sync'))`,
+    );
+
+    const locationIdByKey = await upsertAndFetchLocationIds(tx, signs);
+    const rows = normalizeAndDedupeParkings(signs, locationIdByKey);
+    await assertNotTruncated(tx, rows);
+
+    return {
+      signsSynced: rows.length,
+      signsRemoved: await replaceParkings(tx, rows),
+    };
+  });
+
   const addressesFilled = await fillMissingAddresses();
 
   console.log(
-    `[parking-sync] Synced ${rows.length} signs, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
+    `[parking-sync] Synced ${signsSynced} signs, skipped ${fetched.length - signs.length} with unusable coordinates, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
   );
 }
 

@@ -54,6 +54,13 @@ export default defineConfig({
       name: "unit",
       testDir: "tests/unit",
     },
+    {
+      // The sync deletes signs it didn't just fetch, including ones seeded by other tests.
+      name: "sync",
+      testDir: "tests/sync",
+      fullyParallel: false,
+      dependencies: ["admin", "user", "guest"],
+    },
   ],
 
   webServer: [
