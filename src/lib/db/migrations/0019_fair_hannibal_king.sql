@@ -1,0 +1,2 @@
+ALTER TABLE "locations" ADD COLUMN "zone_location_id" integer;--> statement-breakpoint
+ALTER TABLE "locations" ADD CONSTRAINT "locations_zone_location_id_locations_id_fk" FOREIGN KEY ("zone_location_id") REFERENCES "public"."locations"("id") ON DELETE no action ON UPDATE no action;

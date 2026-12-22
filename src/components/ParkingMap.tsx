@@ -46,7 +46,10 @@ export function ParkingMap({ parkings }: Props) {
   const selectedSpotId = useSelectedSpotId();
 
   const selectedSpot = useMemo(
-    () => parkings.find((parking) => parking.id === selectedSpotId),
+    () =>
+      parkings.find((parking) =>
+        parking.location_ids.some((id) => id === selectedSpotId),
+      ),
     [parkings, selectedSpotId],
   );
   const [linkedSpot] = useState(selectedSpot);

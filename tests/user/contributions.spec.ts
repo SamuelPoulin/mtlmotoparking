@@ -4,7 +4,9 @@ import { isContributionSeason } from "@/src/lib/parking-signs";
 
 import { USER_EMAIL } from "../setup/auth-test-utils";
 import {
+  addContributions,
   deleteContributionsByEmail,
+  joinZone,
   rate,
   test,
 } from "../setup/db-test-utils";
@@ -43,4 +45,34 @@ test("rejects ratings off season", async ({ request, spots }) => {
   const response = await rate(request, spots[0]);
   expect(response.status()).toBe(403);
   expect(await response.json()).toEqual({ error: "off_season" });
+});
+
+test("contribution limits count a zone as one spot", async ({
+  request,
+  spots,
+}) => {
+  const [main, other, ...elsewhere] = spots;
+  await joinZone([main, other]);
+  const limits = async (spot: number) =>
+    (await request.get(`/api/contributions/check?location_id=${spot}`)).json();
+
+  await addContributions(USER_EMAIL, [
+    { location_id: main, cloudinary_public_id: "e2e" },
+    { location_id: other },
+    ...elsewhere.slice(0, 3).map((location_id) => ({ location_id })),
+  ]);
+  expect(await limits(elsewhere[3])).toMatchObject({ canContribute: true });
+
+  await addContributions(USER_EMAIL, [{ location_id: elsewhere[3] }]);
+  expect(await limits(other)).toMatchObject({
+    canContribute: true,
+    canAddPhoto: false,
+  });
+
+  await deleteContributionsByEmail(USER_EMAIL);
+  await addContributions(
+    USER_EMAIL,
+    [main, ...elsewhere].map((location_id) => ({ location_id })),
+  );
+  expect(await limits(other)).toMatchObject({ canContribute: true });
 });

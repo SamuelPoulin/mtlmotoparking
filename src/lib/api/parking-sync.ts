@@ -6,9 +6,14 @@ import { z } from "zod";
 import {
   isActiveMotorcycleSign,
   MOTORCYCLE_RPA_CODES,
+  zoneId,
 } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import { APIParking, locations, parkings } from "@/src/lib/db/schema";
+import {
+  assignMainLocations,
+  groupSignsIntoZones,
+} from "@/src/lib/parking-zones";
 
 const DATASTORE_URL =
   "https://donnees.montreal.ca/api/3/action/datastore_search";
@@ -218,6 +223,43 @@ async function replaceParkings(
   return removed.length;
 }
 
+async function updateZones(
+  tx: Transaction,
+  signs: APIParking[],
+  locationIdByKey: Map<string, number>,
+) {
+  const zones = groupSignsIntoZones(
+    signs
+      .filter((sign) => sign.DESCRIPTION_REP === "Réel")
+      .map((sign) => {
+        const latitude = Number(sign.Latitude);
+        const longitude = Number(sign.Longitude);
+        return {
+          locationId: locationIdByKey.get(locationKey(latitude, longitude))!,
+          latitude,
+          longitude,
+          code: sign.CODE_RPA,
+          arrow: sign.FLECHE_PAN,
+        };
+      }),
+  );
+
+  const rows = await tx
+    .select({ id: locations.id, main: zoneId })
+    .from(locations);
+  const current = new Map(rows.map((row) => [row.id, row.main]));
+
+  for (const [id, main] of assignMainLocations(zones, current)) {
+    if (main === current.get(id)) continue;
+    await tx
+      .update(locations)
+      .set({ zone_location_id: main === id ? null : main })
+      .where(eq(locations.id, id));
+  }
+
+  return zones.length;
+}
+
 async function fetchMapboxAddress(
   latitude: number,
   longitude: number,
@@ -296,7 +338,7 @@ export async function syncParkings() {
   const fetched = await fetchMontrealParkings();
   const signs = fetched.filter(isInMontreal);
 
-  const { signsSynced, signsRemoved } = await db.transaction(async (tx) => {
+  const { signsSynced, signsRemoved, zones } = await db.transaction(async (tx) => {
     // Overlapping instances upsert the same rows and would deadlock.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext('parking-sync'))`,
@@ -309,13 +351,14 @@ export async function syncParkings() {
     return {
       signsSynced: rows.length,
       signsRemoved: await replaceParkings(tx, rows),
+      zones: await updateZones(tx, signs, locationIdByKey),
     };
   });
 
   const addressesFilled = await fillMissingAddresses();
 
   console.log(
-    `[parking-sync] Synced ${signsSynced} signs, skipped ${fetched.length - signs.length} with unusable coordinates, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
+    `[parking-sync] Synced ${signsSynced} signs in ${zones} zones, skipped ${fetched.length - signs.length} with unusable coordinates, removed ${signsRemoved}, filled ${addressesFilled} addresses in ${Date.now() - startedAt}ms`,
   );
 }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { count, desc, eq } from "drizzle-orm";
 
 import { auth } from "@/src/lib/auth";
+import { zoneId } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import {
   locations,
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
           name: user.name,
           image: user.image,
         },
-        location_id: parking_spot_contributions.location_id,
+        location_id: zoneId,
         location: {
           id: locations.id,
           address: locations.address,

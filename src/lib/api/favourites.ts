@@ -1,11 +1,9 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { isActiveMotorcycleSign } from "@/src/lib/api/parkings";
+import { parkingSpots, zoneLocationIds } from "@/src/lib/api/parkings";
 import { db } from "@/src/lib/db/drizzle";
 import {
-  locations,
   parking_favourites,
-  parkings,
   type NewParkingFavourite,
 } from "@/src/lib/db/schema";
 
@@ -18,39 +16,34 @@ export type FavouriteWithLocation = {
 };
 
 // Favourites are kept when the city removes a sign, in case it comes back.
-const listedFavourites = (userId: string) =>
-  and(
-    eq(parking_favourites.user_id, userId),
-    inArray(
-      parking_favourites.location_id,
-      db
-        .select({ id: parkings.location_id })
-        .from(parkings)
-        .where(isActiveMotorcycleSign),
-    ),
-  );
-
 export async function getUserFavourites(
   userId: string,
 ): Promise<FavouriteWithLocation[]> {
+  const createdAt = sql<Date>`max(${parking_favourites.createdAt})`.mapWith(
+    parking_favourites.createdAt,
+  );
+
   return db
     .select({
-      location_id: parking_favourites.location_id,
-      address: locations.address,
-      latitude: locations.latitude,
-      longitude: locations.longitude,
-      createdAt: parking_favourites.createdAt,
+      location_id: parkingSpots.id,
+      address: parkingSpots.address,
+      latitude: parkingSpots.latitude,
+      longitude: parkingSpots.longitude,
+      createdAt,
     })
     .from(parking_favourites)
-    .innerJoin(locations, eq(parking_favourites.location_id, locations.id))
-    .where(listedFavourites(userId))
-    .orderBy(desc(parking_favourites.createdAt));
-}
-
-export async function getUserFavouriteCount(
-  userId: string,
-): Promise<number> {
-  return db.$count(parking_favourites, listedFavourites(userId));
+    .innerJoin(
+      parkingSpots,
+      sql`${parking_favourites.location_id} = any(${parkingSpots.location_ids})`,
+    )
+    .where(eq(parking_favourites.user_id, userId))
+    .groupBy(
+      parkingSpots.id,
+      parkingSpots.address,
+      parkingSpots.latitude,
+      parkingSpots.longitude,
+    )
+    .orderBy(desc(createdAt));
 }
 
 export async function getUserFavouriteForLocation(
@@ -66,7 +59,7 @@ export async function getUserFavouriteForLocation(
     .where(
       and(
         eq(parking_favourites.user_id, userId),
-        eq(parking_favourites.location_id, locationId),
+        inArray(parking_favourites.location_id, zoneLocationIds(locationId)),
       ),
     );
 
@@ -90,7 +83,7 @@ export async function deleteFavourite(
     .where(
       and(
         eq(parking_favourites.user_id, userId),
-        eq(parking_favourites.location_id, locationId),
+        inArray(parking_favourites.location_id, zoneLocationIds(locationId)),
       ),
     );
 }

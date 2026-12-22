@@ -7,6 +7,7 @@ import {
   parking_spot_contributions,
   parkings,
   user,
+  type NewParkingSpotContribution,
 } from "@/src/lib/db/schema";
 
 // Each test gets its own rows. Deleting a location cascades to its contributions.
@@ -52,6 +53,23 @@ export async function addMotorcycleSigns(locationIds: number[]) {
 
 export async function removeMotorcycleSigns(locationIds: number[]) {
   await db.delete(parkings).where(inArray(parkings.location_id, locationIds));
+}
+
+export async function joinZone([main, ...others]: number[]) {
+  await db
+    .update(locations)
+    .set({ zone_location_id: main })
+    .where(inArray(locations.id, others));
+}
+
+export async function addContributions(
+  email: string,
+  contributions: Omit<NewParkingSpotContribution, "user_id" | "fullness">[],
+) {
+  const user_id = await getUserId(email);
+  await db
+    .insert(parking_spot_contributions)
+    .values(contributions.map((row) => ({ ...row, user_id, fullness: 3 })));
 }
 
 export function rate(
